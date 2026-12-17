@@ -31,4 +31,23 @@ return [
         'cuenta_stock' => env('INVENTARIO_AJUSTE_CUENTA_STOCK', '20801'),
         'cuenta_contrapartida' => env('INVENTARIO_AJUSTE_CONTRAPARTIDA', '3707'),
     ],
+
+    /*
+    | Entradas y salidas (POST /movimientos, formato de docs/legacy/salidas.xlsx).
+    | Tipos del combo "Detalle Mov.": clave => etiqueta (inicio de DETALLE) y cuenta contrapartida (CUENTAS.LINK).
+    | Para agregar un tipo basta con sumar una entrada aquí (por ejemplo, otra cuenta hija de 5931).
+    */
+    'movimientos' => [
+        'merma' => ['etiqueta' => 'Merma', 'cuenta' => '593109'], // 593109 Mermas (hija de 5931 Gastos Empresa)
+    ],
+
+    /*
+    | Roles del login (FBUSERSV4.CATEGORIA, sin distinguir mayúsculas). Varias categorías separadas por coma.
+    | admin: todo. almacen: solo ajuste de stock, traslados y almacenes (entradas/salidas).
+    | Cualquier otra categoría no puede ingresar al sistema web.
+    */
+    'roles' => [
+        'admin' => explode(',', env('ROLES_ADMIN', 'ADMIN')),
+        'almacen' => explode(',', env('ROLES_ALMACEN', 'ALMACEN')),
+    ],
 ];
