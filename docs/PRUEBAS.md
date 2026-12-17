@@ -37,7 +37,7 @@ php artisan test --filter Traslado        # un grupo
 
 **262 pruebas PHP: todas en verde** (17-12-2026, sobre main `d3f779e`). **Prueba en navegador (E2E): 6 de 6 pasos OK.** Ver sección 6.
 
-No queda ningún error abierto que impida usar el sistema. Quedan dos diferencias menores de pantalla frente al legacy: 5.10 (PU del buscador) y 5.11 (Imprimir). **Validación contra el enunciado: 98/100** (sección 7). Corregidos en main: 5.1 (PRODUCTO NULL), 5.5 (menú), 5.6 (Cancelar/Cerrar, #20), 5.7 (seeder) y 5.8 (combo Detalle Mov.).
+No queda ningún error abierto que impida usar el sistema. Las dos diferencias de pantalla frente al legacy quedaron corregidas en main: 5.10 (PU del buscador, PR #27) y 5.11 (botón Imprimir e Imprimir al registrar, PR #26). Corregidos en main: 5.1 (PRODUCTO NULL), 5.5 (menú), 5.6 (Cancelar/Cerrar, #20), 5.7 (seeder) y 5.8 (combo Detalle Mov.).
 
 | Suite | Del docente | Nuevas | Total |
 |---|---|---|---|
@@ -160,13 +160,13 @@ para que un cambio en la vista o en la API que rompa el contrato se detecte.
 - Por eso `BloqueoConcurrenteTest` simula el error de Firebird (los controladores lo reconocen por el texto `lock conflict`, `deadlock` o `update conflicts`) con un mock en lugar de forzarlo con dos conexiones.
 - **No requiere cambios.** Si el equipo quiere que el segundo usuario reciba 409 en vez de esperar, habría que ejecutar `SET TRANSACTION NO WAIT` o `LOCK TIMEOUT n` al iniciar la transacción (rol Laravel). Es opcional.
 
-### 5.10 Diferencia: la columna PU del buscador muestra PV, y el legacy muestra `CUENTAS.PU`. ABIERTO (menor)
+### 5.10 Diferencia: la columna PU del buscador muestra PV, y el legacy muestra `CUENTAS.PU`. CORREGIDO (PR #27)
 
 En `Buscador.jpg` la columna PU de "Ajinomen Gallina 50g" vale **4.5**. Es `CUENTAS.PU`, el mismo valor que el traslado graba en `REGISTRO.PU`.
 El buscador del web muestra **3.4**, que es `CUENTAS.PV`: `BuscarProductos` no lee la columna `PU`, y `buscador.js` usa PV como PU.
 No cambia ningún registro de REGISTRO; solo el precio que ve el usuario. **Arreglo** (Laravel + Front): agregar `PU` al `select` de `BuscarProductos::buscar` y mostrarlo en la columna PU del modal.
 
-### 5.11 Diferencia: falta "Imprimir" en entradas/salidas. ABIERTO (menor)
+### 5.11 Diferencia: falta "Imprimir" en entradas/salidas. CORREGIDO (PR #26)
 
 `formSalidas.jpg` tiene el botón **Imprimir** y la casilla **Imprimir al registrar**; la pantalla web no los tiene. El resto de los campos coinciden.
 El campo Turno se muestra pero no se graba: el web graba `TURNO = 0`, como `salidas.xlsx`, aunque el formulario legacy diga "Mañana".
@@ -213,17 +213,17 @@ Puntaje propio sobre 100. El enunciado no trae rúbrica, así que cada punto del
 | Arquitectura: comparar MVC, MVP, por capas y microservicios; decidir; verificar si la actual responde; hosting barato | 15 | **15** | `docs/ARQUITECTURA.md` (comparación, decisión por capas/MVC, diagrama, sección 6 verificada, optimizaciones); `php artisan optimize` funciona | – |
 | a) Login con usuario y clave del sistema anterior (FBUSERSV4, `cifrado.pas`, sin bcrypt) | 12 | **12** | `CifradoLegacyTest` lee la tabla del propio `.pas`; `LoginLegacyTest` con usuarios reales; E2E paso 1 | – |
 | a) ADMIN todo; ALMACEN solo ajuste de stock, traslados y almacenes | 8 | **8** | `RolesAccesoTest` (toda ruta tiene rol), menú por rol, E2E paso 2 | – |
-| b) Registrar salidas y entradas en el web | 12 | **11** | `/movimientos/nuevo`; mismos campos que `formSalidas.jpg`; `SalidaEntradaEscrituraTest`, E2E paso 3 | Botón Imprimir (5.11): −1 |
+| b) Registrar salidas y entradas en el web | 12 | **12** | `/movimientos/nuevo`; mismos campos que `formSalidas.jpg` (incluye Imprimir e Imprimir al registrar); `SalidaEntradaEscrituraTest`, E2E paso 3 | – |
 | b) Desde celular o tablet | 8 | **8** | Mobile first, 5 tamaños sin desborde, E2E en 390×844 | – |
 | c) Transferencia de producto entre almacenes | 15 | **15** | `/traslados/nuevo`; mismos campos que `formTraslados.jpg`; `TrasladoEscrituraTest`, E2E paso 4 | – |
-| Buscador: términos separados por `;` y por almacén (b y c) | 10 | **9** | `ajinomen;Gallina` en el almacén 20801 da los mismos 4 productos que `Buscador.jpg`; combo de almacenes | PU muestra PV (5.10): −1 |
+| Buscador: términos separados por `;` y por almacén (b y c) | 10 | **10** | `ajinomen;Gallina` en el almacén 20801 da los mismos 4 productos que `Buscador.jpg`, con PU = `CUENTAS.PU`; combo de almacenes | – |
 | d) Registros compatibles con el legacy (`salidas.xlsx`, `traslados.xlsx`) | 15 | **15** | Comparación columna por columna con los Excel (Unit e Integration), suma 0 por DUAL, triggers, TIPO_SESION 3 y 30 | – |
 | Entrega por enlace Git | 5 | **5** | Repositorio en GitHub con PRs por rol | – |
-| **Total** | **100** | **98** | | |
+| **Total** | **100** | **100** | | |
 
 Notas que no restan puntos:
 - **Entradas:** el Excel solo trae una salida (Merma). La entrada se implementó con los signos invertidos, como indica `PLAN_EXAMEN.md`; no hay un Excel del legacy para compararla.
 - **Almacenes:** la base tiene un solo almacén (20801 Market Campo Verde). El traslado y el buscador aceptan cualquier hijo de la cuenta 208, pero solo se pudo probar dentro de 20801.
 - **Datos del cliente, no del sistema:** el stock desfasado de Mermas (5.3). Además, en la base del cliente no hay usuarios ALMACEN; se crean desde el sistema anterior (5.4).
 
-Para llegar a 100: corregir 5.10 (PU en el buscador) y 5.11 (Imprimir en entradas/salidas).
+Las diferencias 5.10 y 5.11 quedaron corregidas en main (PR #27 y #26).
