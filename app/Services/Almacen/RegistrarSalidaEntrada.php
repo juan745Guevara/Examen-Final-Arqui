@@ -2,7 +2,6 @@
 
 namespace App\Services\Almacen;
 
-use App\Models\Cuenta;
 use Carbon\CarbonInterface;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\ConnectionResolverInterface;
@@ -28,7 +27,7 @@ class RegistrarSalidaEntrada
     /**
      * @param  string  $sentido  LineasSalidaEntrada::SALIDA o ::ENTRADA
      * @param  string  $tipo  clave de config('inventario.movimientos'), p. ej. "merma"
-     * @param  array<int, array{producto: int|string, cantidad: string|int|float}>  $items  producto = CUENTAS.NOREG
+     * @param  array<int, array{producto: int|string, cantidad: string|int|float}>  $items  producto = CUENTAS.LINK o NOREG
      * @return array{dual: int, noregs: list<int>, total: string}
      *
      * @throws ValidationException tipo inválido, producto inexistente o stock insuficiente
@@ -64,7 +63,7 @@ class RegistrarSalidaEntrada
             $retirado = []; // cantidad acumulada por producto, por si se repite en el documento
 
             foreach ($items as $indice => $item) {
-                $producto = $this->bloquearProducto($conexion, (int) $item['producto'], $indice);
+                $producto = ProductoAlmacen::bloquear($conexion, $item['producto'], "items.$indice.producto");
                 $cantidad = LineasMovimiento::decimal((string) $item['cantidad']);
 
                 if ($sentido === LineasSalidaEntrada::SALIDA && ! $config['permitir_stock_negativo']) {
@@ -110,23 +109,6 @@ class RegistrarSalidaEntrada
 
             return ['dual' => $dual, 'noregs' => $noregs, 'total' => $total];
         });
-    }
-
-    /** Lee y bloquea el producto hasta el fin de la transacción. */
-    private function bloquearProducto(ConnectionInterface $conexion, int $noreg, int|string $indice): array
-    {
-        $fila = $conexion->selectOne(
-            'SELECT NOREG, LINK, DETALLE, PRODUCTO, UNIDAD, PC, CANTIDAD, ESPRODUCTO FROM CUENTAS WHERE NOREG = ? WITH LOCK',
-            [$noreg]
-        );
-
-        if (! $fila || (int) $fila->ESPRODUCTO !== Cuenta::TIPO_PRODUCTO) {
-            throw ValidationException::withMessages([
-                "items.$indice.producto" => 'El producto seleccionado no existe o no es un producto.',
-            ]);
-        }
-
-        return (array) $fila;
     }
 
     private function siguienteNoreg(ConnectionInterface $conexion, string $generador): int
