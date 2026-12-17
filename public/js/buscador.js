@@ -40,7 +40,7 @@ window.Buscador = (() => {
             producto,
             codigo: link || producto, // lo que se muestra como "Código"/"Cuenta"
             detalle: String(campo(o, 'detalle', 'DETALLE', 'descripcion') ?? '').trim(),
-            pu: Number(campo(o, 'pv', 'PV', 'pu', 'PU', 'precio') ?? pc),
+            pu: Number(campo(o, 'pu', 'PU', 'pv', 'PV', 'precio') ?? pc),
             pc,
             stock: Number(campo(o, 'cantidad', 'CANTIDAD', 'stock') ?? 0),
             unidad: String(campo(o, 'unidad', 'UNIDAD') ?? '').trim(),
