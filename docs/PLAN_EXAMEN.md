@@ -1,5 +1,7 @@
 # PLAN DEL EXAMEN – Market Campo Verde (Grupo A) · entrega 11:00 am
 
+> **Estado al 17-12-2026:** los cuatro requisitos (a, b, c, d) están implementados y probados: 262 pruebas PHPUnit en verde y prueba en navegador 6 de 6. Lo que cambió respecto a este plan: en traslados `PRODUCTO` queda NULL (como el legacy, no `''`), y el buscador quedó en `/productos/buscar`. Estado detallado en `ARQUITECTURA.md` (secciones 6 y 9) y `PRUEBAS.md`.
+
 ## 0. Decisión de arquitectura (hacer primero, 10 min, la pide el examen)
 **Recomendación: mantener el proyecto del profe (Laravel) pero en ARQUITECTURA POR CAPAS / MVC ligero**, justificándolo en `docs/ARQUITECTURA.md`:
 - Capas: **Presentación** (Blade responsivo, celular/tablet) → **Controladores** → **Servicios de dominio** (`app/Services/Almacen/*`, `app/Services/Auth/*`) → **Acceso a datos** (PDO Firebird, SQL directo sobre CUENTAS/REGISTRO/FBUSERSV4).
@@ -45,7 +47,7 @@ Formulario: Almacén origen, Cuenta/Producto origen (buscador), Cantidad origen;
 | 642956 | `TRASLADO DE <detalle producto origen>` | destino 2080100000054 | 642955 | +2 | 3.4 | +6.8 | 4.5 | 0.18 |
 | 642957 | `Dif. por traslado de productos <origen> a <destino>` | destino | 642955 | NULL | 3.4 | **0** (diferencia de valor) | 4.5 | NULL |
 
-- **DUAL = NOREG de la primera línea**. TIPO_SESION=**30**, TURNO=0, CANCELADO=0, RESTO=0, ITEM=0, ESPRODUCTO=1, UNIDAD='NIU' (en la 3ª ''), PRODUCTO='', CODIGO_VENDEDOR=''.
+- **DUAL = NOREG de la primera línea**. TIPO_SESION=**30**, TURNO=0, CANCELADO=0, RESTO=0, ITEM=0, ESPRODUCTO=1, UNIDAD='NIU' (en la 3ª ''), PRODUCTO NULL, CODIGO_VENDEDOR=''.
 - MONTO de la línea 3 = −(MONTO origen + MONTO destino) para que el asiento sume 0 (si cantidades/costos difieren).
 
 ### Buscador (Buscador.jpg) – común a b y c

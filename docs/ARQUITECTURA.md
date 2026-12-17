@@ -1,6 +1,6 @@
 # ARQUITECTURA – Sistema de inventarios Market Campo Verde (Grupo A)
 
-> Documento de decisión de arquitectura (solo documentación; no modifica código).
+> Documento de decisión de arquitectura (solo documentación; no modifica código). Secciones 6 y 9 actualizadas al 17-12-2026.
 > Fuentes: `AS Examen Final.docx`, `PLAN_EXAMEN.md`, `legacy/cifrado.pas`, `CLAUDE.md` y el código actual del repositorio.
 
 ## 1. Requisitos del cliente y restricciones
@@ -120,20 +120,22 @@ Regla de dependencia: cada capa solo llama a la inmediatamente inferior; los con
 
 ## 6. ¿Responde la arquitectura actual del proyecto?
 
-Veredicto: **la estructura por capas sí responde a a, b, c y d; el proyecto aún no las implementa y requiere ajustes puntuales.** Estado verificado en el repositorio:
+Veredicto: **sí. La estructura por capas responde a a, b, c y d, y el proyecto ya las implementa.** Estado verificado en el repositorio el 17-12-2026 (main `d3f779e`): 262 pruebas PHPUnit en verde y prueba en navegador 6 de 6 (ver `docs/PRUEBAS.md`).
 
-| Elemento | Estado actual | Brecha / acción (queda pendiente para otros roles) |
-|----------|---------------|-----------------------------------------------------|
-| Capas Blade → Controladores → Servicios → Firebird | ✅ Presentes (`app/Http/Controllers`, `app/Services/Almacen/{AjustarStock,LineasMovimiento,RegistrarMovimiento}`, `app/Database/FirebirdConnection`) | Reutilizar este estilo para entradas/salidas y traslados |
-| Transacción + rollback + `WITH LOCK` | ✅ `AjustarStock` ya lo hace con `FirebirdConnection` | Replicar en traslados |
-| Login | ❌ `config/auth.php` usa el proveedor `eloquent` con `App\Models\User` (tabla `users` creada por migración, `password` con cast `hashed` = bcrypt) y `LoginController` autentica por `username` | Reemplazar por *UserProvider* legacy sobre `FBUSERSV4` + `CifradoLegacy`; retirar el modelo `User` y la migración de `users` |
-| Roles | ❌ No existe middleware de rol; todas las rutas solo usan `auth` | Middleware `rol` y rutas agrupadas por rol |
-| Entradas/salidas y traslados | 🟡 Existe `AlmacenController` / `RegistrarMovimiento` y la ruta `/almacen/nuevo`; faltan traslados y el contrato exacto del legacy | Ajustar a `salidas.xlsx` / `traslados.xlsx` |
-| Valores de `config/inventario.php` | 🟡 `turno = -1` y contrapartida `5932`, mientras `PLAN_EXAMEN.md` indica `TURNO = 0` y contrapartida por tipo de movimiento (Merma = 593109) | Confirmar contra el Excel y la tabla de tipos de movimiento antes de programar |
-| Buscador por almacén y `;` | 🟡 Existe `/almacen/productos` y `/ajuste-stock/productos` | Unificar con filtro de almacén y términos separados por `;` |
-| Vistas responsivas | 🟡 Layout con `public/css/app.css` | Revisar mobile first en las nuevas vistas |
-| Sin Node/Vite en producción | ✅ El layout carga `css/app.css` sin `@vite`; Vite/Tailwind quedan solo como dependencias de desarrollo en `package.json` | No ejecutar `npm` en el servidor |
-| Valores por defecto de sesión/caché/cola | 🟡 `config/*.php` por defecto usan `database`; `.env.example` ya fija `file`/`file`/`sync` | Garantizar que el `.env` de producción los defina |
+| Elemento | Antes (proyecto base) | Ahora |
+|----------|-----------------------|-------|
+| Capas Blade → Controladores → Servicios → Firebird | ✅ Presentes | ✅ Se agregaron `MovimientoController`, `TrasladoController`, `ProductoController` y los servicios `RegistrarSalidaEntrada`, `LineasSalidaEntrada`, `RegistrarTraslado`, `LineasTraslado`, `BuscarProductos` y `ProductoAlmacen`, con el mismo estilo de `AjustarStock` |
+| Transacción + rollback + `WITH LOCK` | ✅ Solo en `AjustarStock` | ✅ También en entradas/salidas y traslados. Si Firebird rechaza por bloqueo se responde 409 (ver `PRUEBAS.md` 5.9) |
+| Login | ❌ Proveedor `eloquent`, tabla `users` y bcrypt | ✅ `LegacyUserProvider` (driver `legacy`) + `CifradoLegacy` sobre `FBUSERSV4`; sin bcrypt; se retiraron el modelo `User` y la migración de `users` |
+| Roles | ❌ Solo `auth` | ✅ Middleware `rol` (`VerificarRol`, `App\Support\Rol`): rutas agrupadas en `rol:admin` y `rol:almacen`; menú por rol |
+| Entradas/salidas | 🟡 `/almacen/nuevo` con otro formato | ✅ `/movimientos/nuevo` con el formato de `salidas.xlsx` (TURNO 0, contrapartida por tipo: Merma = 593109) |
+| Traslados | ❌ No existían | ✅ `/traslados/nuevo` con el formato de `traslados.xlsx` (3 líneas, TIPO_SESION 30) |
+| Buscador por almacén y `;` | 🟡 Dos buscadores sin almacén | ✅ `GET /almacenes` y `GET /productos/buscar`, modal reutilizable `partials/buscador.blade.php` |
+| Vistas responsivas | 🟡 Layout base | ✅ Mobile first: lista como tarjetas en celular, menú desplegable, botones grandes |
+| Sin Node/Vite en producción | ✅ | ✅ CSS y JS estáticos en `public/` |
+| Sesión/caché/cola | 🟡 Valores por defecto en `database` | ✅ `.env.example` fija `file` / `file` / `sync`; ninguna tabla nueva en la base |
+
+Valores de `config/inventario.php`: `turno = -1` y contrapartida `5932` siguen solo para `/almacen/nuevo` y el ajuste de stock (proyecto base). Las pantallas de los requisitos b y c usan TURNO 0 y la cuenta de cada tipo de movimiento, como el legacy.
 
 ## 7. Optimizaciones para hosting barato
 
@@ -174,7 +176,7 @@ LOG_CHANNEL=single
 
 ### 7.4 Aplicación
 
-- **Sin tabla `users`**: la autenticación lee `FBUSERSV4`; se elimina la migración de `users` (la única que existe en `database/migrations`) y el modelo `User`. No se corre `php artisan migrate` en producción porque no se debe alterar la base legacy.
+- **Sin tabla `users`**: la autenticación lee `FBUSERSV4`; se eliminaron la migración de `users` y el modelo `User` (ya no existe `database/migrations`). No se corre `php artisan migrate` en producción porque no se debe alterar la base legacy.
 - **Sin Node/Vite en producción**: CSS y JS servidos como archivos estáticos de `public/`; `node_modules` no se despliega. No se usa Livewire, React ni Vue (JS simple).
 - **Consultas mínimas**: SQL directo con columnas explícitas (no `SELECT *`), paginación en listados, buscador con límite de filas (p. ej. 50) y consulta preparada; en login, una sola consulta por `NICK` (clave primaria).
 - **Autoload y paquetes**: instalar sin `require-dev`; quitar paquetes no usados (*Pail*, *Sail*, *Tinker*, etc. solo en desarrollo).
@@ -201,11 +203,13 @@ LOG_CHANNEL=single
 - **Stock negativo**: el legacy lo permite; el proyecto lo bloquea por configuración (`permitir_stock_negativo`). Confirmar con el cliente.
 - **Valores a verificar contra los Excel** (turno, cuentas contrapartida por tipo de movimiento, `UNIDAD`, `IGV`) antes de implementar los servicios.
 
-## 9. Tareas que quedan pendientes (otros roles)
+## 9. Estado de las tareas por rol
 
-| Rol | Pendiente |
-|-----|-----------|
-| Laravel | *UserProvider* legacy + `CifradoLegacy` + middleware `rol`; servicios `RegistrarSalidaEntrada` y `RegistrarTraslado`; endpoints de buscador y almacenes |
-| Front | Vistas de entradas/salidas, traslados, buscador modal y menú por rol |
-| Pruebas | Unit del cifrado y formato `DETALLE`; comparación con `salidas.xlsx`/`traslados.xlsx`; integración en `STORE_PRUEBAS.FDB` |
-| BD | Consultas de `FBUSERSV4`, cuentas por tipo de movimiento y almacenes en `database/sql/` |
+| Rol | Tarea | Estado |
+|-----|-------|--------|
+| Laravel | *UserProvider* legacy + `CifradoLegacy` + middleware `rol`; servicios `RegistrarSalidaEntrada` y `RegistrarTraslado`; buscador y almacenes | ✅ Hecho |
+| Front | Vistas de entradas/salidas, traslados, buscador modal y menú por rol | ✅ Hecho |
+| Pruebas | Cifrado, formato `DETALLE`, líneas iguales a `salidas.xlsx`/`traslados.xlsx`, roles, integración en `STORE_PRUEBAS.FDB`, 409 y navegador | ✅ Hecho (`docs/PRUEBAS.md`) |
+| BD | Consultas de `FBUSERSV4`, cuentas por tipo de movimiento y almacenes en `database/sql/`; seeder del usuario ALMACEN | ✅ Hecho; las 23 consultas se ejecutaron sin errores sobre la copia de pruebas |
+
+Pendiente opcional, sin impacto en los requisitos: revisar con el cliente el stock de la cuenta Mermas (593109), que en `CUENTAS.CANTIDAD` no coincide con la suma de REGISTRO (`PRUEBAS.md` 5.3).

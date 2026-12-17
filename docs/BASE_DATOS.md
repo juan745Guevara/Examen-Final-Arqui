@@ -108,7 +108,7 @@ Ejemplo del Excel: 2 NIU de `2080100000053` a `2080100000054`, PC = PV = 3.4 y P
 | IGV | 0.18 | 0.18 | NULL |
 | UNIDAD | `NIU` | `NIU` | `''` |
 
-Comunes: `TIPO_SESION = 30`, `TURNO = 0`, `CANCELADO = 0`, `RESTO = 0`, `ITEM = 0`, `ESPRODUCTO = 1`, `PRODUCTO = ''`, `CODIGO_VENDEDOR = ''`, `RESPONSABLE = ''`, `NUMOP = ''`, `NICK` = usuario; `CALCULO` y `TIPOOPERACION` quedan NULL.
+Comunes: `TIPO_SESION = 30`, `TURNO = 0`, `CANCELADO = 0`, `RESTO = 0`, `ITEM = 0`, `ESPRODUCTO = 1`, `PRODUCTO` NULL, `CODIGO_VENDEDOR = ''`, `RESPONSABLE = ''`, `NUMOP = ''`, `NICK` = usuario; `CALCULO` y `TIPOOPERACION` quedan NULL.
 
 Reglas:
 - **`DUAL` = `NOREG` de la línea 1** (a diferencia de las salidas).
@@ -122,14 +122,17 @@ Reglas:
 | Líneas | 2 por producto | 3 |
 | `TIPO_SESION` | 3 | 30 |
 | `DUAL` | `GEN_ID` aparte | `NOREG` de la línea 1 |
-| `PRODUCTO` | código de barras | `''` |
+| `PRODUCTO` | código de barras | NULL |
 | `RESTO`, `ITEM`, `ESPRODUCTO`, `IGV`, `PU`, `PU_OR`, `SUBTOTAL` | NULL | 0, 0, 1, 0.18, `CUENTAS.PU`, `CUENTAS.PU`, = MONTO |
 | `CODIGO_VENDEDOR` | usuario | `''` |
 
-### 4.4 Puntos a confirmar
+### 4.4 Puntos confirmados (17-12-2026)
 
-- `config/inventario.php` tiene `turno = -1` y el ajuste de stock usa `3707`; el Excel de salidas muestra **`TURNO = 0`** y la contrapartida `593109` para Merma. El diccionario indica `TURNO = -1` en los ajustes de almacén: confirmar con la consulta 4c qué turno usa el legacy para cada tipo de movimiento.
-- El legacy permite stock negativo; el sistema web lo bloquea por configuración.
+- **TURNO:** las pantallas de los requisitos b y c (`/movimientos`, `/traslados`) graban `TURNO = 0`, como los Excel. `turno = -1` de `config/inventario.php` queda solo para `/almacen/nuevo` y el ajuste de stock del proyecto base.
+- **Contrapartida:** cada tipo del combo "Detalle Mov." tiene su cuenta en `config/inventario.php` (`movimientos`; Merma = `593109`). El ajuste de stock usa `3707`.
+- **PRODUCTO en traslados:** el web graba NULL, igual que el legacy. `CODIGO_VENDEDOR`, `RESPONSABLE` y `NUMOP` quedan en `''`; el Excel no distingue `''` de NULL (`PRUEBAS.md` 5.1 y 5.2).
+- **Stock negativo:** el legacy lo permite; el sistema web lo bloquea por configuración (`INVENTARIO_PERMITIR_STOCK_NEGATIVO`).
+- **Stock desfasado:** en la base del cliente, `CUENTAS.CANTIDAD` de Mermas (`593109`) no coincide con `SUM(REGISTRO.CANTIDAD)` (consulta 5d). No lo causa el sistema web; ver `PRUEBAS.md` 5.3.
 
 ## 5. Cómo verificar (consultas de `database/sql/consultas_examen.sql`)
 
@@ -142,4 +145,4 @@ Reglas:
 | 5 | El asiento cuadra: `SUM(MONTO)` por `DUAL` = 0; coherencia de stock |
 | 6 | Comparar línea por línea un `DUAL` del web con uno del legacy |
 
-Las consultas se escribieron según el DDL y los Excel; **no se ejecutaron** contra una base real en esta sesión (no había credenciales disponibles), así que conviene probarlas en FlameRobin sobre `STORE_PRUEBAS.FDB` antes de usarlas en el informe.
+Las 23 consultas se ejecutaron sin errores el 17-12-2026 con isql (Firebird 3.0) sobre una copia de pruebas, reemplazando los parámetros por valores de ejemplo (almacén `20801`, producto `2080100000053`, DUAL de un traslado grabado desde el web).
