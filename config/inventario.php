@@ -31,4 +31,14 @@ return [
         'cuenta_stock' => env('INVENTARIO_AJUSTE_CUENTA_STOCK', '20801'),
         'cuenta_contrapartida' => env('INVENTARIO_AJUSTE_CONTRAPARTIDA', '3707'),
     ],
+
+    /*
+    | Roles del login (FBUSERSV4.CATEGORIA, sin distinguir mayúsculas). Varias categorías separadas por coma.
+    | admin: todo. almacen: solo ajuste de stock, traslados y almacenes (entradas/salidas).
+    | Cualquier otra categoría no puede ingresar al sistema web.
+    */
+    'roles' => [
+        'admin' => explode(',', env('ROLES_ADMIN', 'ADMIN')),
+        'almacen' => explode(',', env('ROLES_ALMACEN', 'ALMACEN')),
+    ],
 ];

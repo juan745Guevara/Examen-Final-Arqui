@@ -30,21 +30,27 @@ DB_PASSWORD=tu_clave
 DB_CHARSET=UTF8
 ```
 
-`store.fdb` ya contiene metadata y datos. Las únicas migraciones son las del login (tablas `users` y `migrations`):
+`store.fdb` ya contiene metadata y datos: no hay migraciones ni seeders.
 
-```bash
-php artisan migrate --seed   # crea las tablas y el usuario ADMIN (clave inicial Abcd1234$)
-```
+### Login (usuarios del sistema anterior)
 
-### Login
+Se ingresa con el usuario y la clave del sistema legacy, tabla **FBUSERSV4** (`NICK` + `CLAVE`). No se usa bcrypt ni la tabla `users`:
 
-Todo el sistema exige sesión (middleware `auth` de Laravel). El ingreso es por `username` + contraseña en `/login`,
-con bloqueo de un minuto tras 5 intentos fallidos y opción «Mantener la sesión iniciada».
-El usuario no distingue mayúsculas (se guarda en mayúsculas, como `NICK`); la contraseña sí.
+- `App\Support\CifradoLegacy` es el port de `docs/legacy/cifrado.pas` (sustitución carácter por carácter). La clave es válida si `encriptar(clave) === CLAVE`.
+- `App\Auth\LegacyUserProvider` (driver `legacy` en `config/auth.php`) busca por `NICK` sin distinguir mayúsculas. La clave sí las distingue.
+- `App\Models\UsuarioLegacy` es de solo lectura: el web no crea ni cambia usuarios. No hay «mantener la sesión iniciada», porque FBUSERSV4 no tiene dónde guardar el token.
+- Bloqueo de un minuto tras 5 intentos fallidos.
 
-En Firebird 2.5, la gramática de esquema del paquete no funciona con Laravel 12. `App\Database\Schema\FirebirdSchemaGrammar`
-la reemplaza: los `id` autoincrementales se crean con generador + trigger (`GEN_USERS_ID`, `TRG_USERS_ID_BI`) e
-`insertGetId` usa `INSERT ... RETURNING`.
+**Roles** (`FBUSERSV4.CATEGORIA`, middleware `rol`):
+
+| Rol | Acceso |
+|---|---|
+| ADMIN | Todo |
+| ALMACEN | Almacén (entradas/salidas), ajuste de stock y traslados |
+| Otra categoría | No puede ingresar al web |
+
+Las categorías de cada rol se configuran en `config/inventario.php` (`ROLES_ADMIN`, `ROLES_ALMACEN`, separadas por coma) por si el legacy usa otros nombres.
+
 Sesión y caché usan archivos (`SESSION_DRIVER=file`, `CACHE_STORE=file`) y las colas son síncronas, para no crear tablas en la base.
 
 ## Uso

@@ -18,7 +18,8 @@ class LoginTest extends TestCase
             ->assertSee('name="username"', false)
             ->assertSee('name="password"', false)
             ->assertSee('name="viewport"', false)
-            ->assertSee('Ingresar');
+            ->assertSee('Ingresar')
+            ->assertDontSee('name="recordar"', false);
     }
 
     public function test_las_paginas_del_sistema_exigen_sesion(): void
@@ -51,8 +52,10 @@ class LoginTest extends TestCase
 
     public function test_un_usuario_autenticado_no_ve_el_login(): void
     {
-        $this->actingAs((new \App\Models\User)->forceFill(['id' => 0, 'username' => 'X']));
+        $this->actingAs(self::usuario('X', 'ADMIN'));
+        $this->get('/login')->assertRedirect(route('cuentas.index'));
 
-        $this->get('/login')->assertRedirect('/');
+        $this->actingAs(self::usuario('Y', 'ALMACEN'));
+        $this->get('/login')->assertRedirect(route('almacen.create'));
     }
 }
