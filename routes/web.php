@@ -7,6 +7,7 @@ use App\Http\Controllers\CuentaController;
 use App\Http\Controllers\EstadoController;
 use App\Http\Controllers\MovimientoController;
 use App\Http\Controllers\RegistroController;
+use App\Http\Controllers\TrasladoController;
 use Illuminate\Support\Facades\Route;
 
 // Ingreso: solo para quienes no han iniciado sesión.
@@ -45,5 +46,8 @@ Route::middleware('auth')->group(function () {
         // Entradas y salidas (formSalidas): API JSON para la vista.
         Route::get('/movimientos/tipos', [MovimientoController::class, 'tipos'])->name('movimientos.tipos');
         Route::post('/movimientos', [MovimientoController::class, 'store'])->name('movimientos.store');
+
+        // Traslados entre almacenes (formTraslados): API JSON para la vista.
+        Route::post('/traslados', [TrasladoController::class, 'store'])->name('traslados.store');
     });
 });
