@@ -45,10 +45,12 @@ Route::middleware('auth')->group(function () {
         Route::post('/ajuste-stock', [AjusteStockController::class, 'store'])->name('ajuste.store');
 
         // Entradas y salidas (formSalidas): API JSON para la vista.
+        Route::get('/movimientos/nuevo', [MovimientoController::class, 'create'])->name('movimientos.create');
         Route::get('/movimientos/tipos', [MovimientoController::class, 'tipos'])->name('movimientos.tipos');
         Route::post('/movimientos', [MovimientoController::class, 'store'])->name('movimientos.store');
 
         // Traslados entre almacenes (formTraslados): API JSON para la vista.
+        Route::get('/traslados/nuevo', [TrasladoController::class, 'create'])->name('traslados.create');
         Route::post('/traslados', [TrasladoController::class, 'store'])->name('traslados.store');
 
         // Buscador modal (Buscador.jpg): almacenes y productos con términos separados por ';'.
