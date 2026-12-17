@@ -21,3 +21,9 @@ yarn-error.log
 /.nova
 /.vscode
 /.zed
+
+# Bases Firebird y respaldos: nunca se suben (datos del cliente)
+*.FDB
+*.fdb
+*.FBK
+*.fbk
