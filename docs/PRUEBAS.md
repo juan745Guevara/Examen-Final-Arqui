@@ -35,20 +35,21 @@ php artisan test --filter Traslado        # un grupo
 
 ## 3. Estado actual
 
-**248 pruebas: 244 en verde y 4 en rojo** (1 646 aserciones, 57 s). Las 4 en rojo muestran errores reales del código (ver sección 5):
+**251 pruebas: 248 en verde y 3 en rojo** (1 852 aserciones). Las 3 en rojo muestran 2 errores reales de las pantallas:
 
 | Prueba en rojo | Error | Responsable |
 |---|---|---|
-| `LineasTrasladoTest::test_producto_es_null_como_en_el_legacy` | 5.1 | Laravel |
-| `TrasladoEscrituraTest::test_el_traslado_grabado_es_igual_a_traslados_xlsx` | 5.1 | Laravel |
-| `PantallasAlmacenTest::test_el_menu_lleva_a_entradas_salidas_y_traslados` | 5.5 | Front |
+| `PantallasAlmacenTest::test_el_combo_detalle_mov_usa_la_clave_que_acepta_la_api` | 5.8 | Laravel / Front |
+| `VistasAlmacenEscrituraTest::test_la_pantalla_de_entradas_y_salidas_puede_registrar` | 5.8 | Laravel / Front |
 | `PantallasAlmacenTest::test_cerrar_y_cancelar_no_llevan_a_una_pantalla_prohibida_para_almacen` | 5.6 | Front |
+
+Ya corregidos en main: 5.1 (PRODUCTO NULL en traslados) y 5.5 (menú).
 
 | Suite | Del docente | Nuevas | Total |
 |---|---|---|---|
 | Unit | 10 clases | 5 clases, 50 pruebas | 15 clases |
-| Feature | 5 clases | 3 clases, 33 pruebas | 8 clases |
-| Integration | 5 clases | 7 clases, 48 pruebas | 12 clases |
+| Feature | 5 clases | 3 clases, 34 pruebas | 8 clases |
+| Integration | 5 clases | 7 clases, 50 pruebas | 12 clases |
 
 ## 4. Pruebas de los requisitos del examen
 
@@ -74,7 +75,7 @@ Archivos de apoyo: `tests/Unit/ComparaConExcel.php`, `tests/Integration/ExcelLeg
 
 ## 5. Hallazgos
 
-### 5.1 Error: el traslado graba `PRODUCTO = ''` y el legacy graba NULL (requisito d)
+### 5.1 Error: el traslado graba `PRODUCTO = ''` y el legacy graba NULL (requisito d). CORREGIDO
 
 - `REGISTRO.UNIDADPRODUCTO` es `COMPUTED BY (UNIDAD||' '||PRODUCTO||'x'||PV)`. Si `PRODUCTO` es NULL, el resultado es NULL.
 - En `traslados.xlsx`, `UNIDADPRODUCTO` está vacío: el legacy graba `PRODUCTO = NULL`.
@@ -99,7 +100,7 @@ bloque de CANTIDAD de `RECALCULO_R_ACTUALIZAR`, que suma MONTO en vez de CANTIDA
 
 FBUSERSV4 tiene 1 usuario ADMIN y 6 VENDEDOR. `database/seeders/UsuarioAlmacenSeeder.php` crea `ALMACEN.PRUEBA` (clave `Bodega2025`) para probar el rol.
 
-### 5.5 Error: el menú no lleva a Entradas/Salidas ni a Traslados (requisitos b y c)
+### 5.5 Error: el menú no lleva a Entradas/Salidas ni a Traslados (requisitos b y c). CORREGIDO
 
 `resources/views/layouts/app.blade.php` muestra Almacén y Ajuste de stock, pero no `/movimientos/nuevo` ni `/traslados/nuevo`:
 desde el celular solo se llega escribiendo la URL. **Arreglo** (rol Front), después del enlace de Ajuste de stock:
@@ -109,16 +110,23 @@ desde el celular solo se llega escribiendo la URL. **Arreglo** (rol Front), desp
 <a href="{{ route('traslados.create') }}" @class(['activo' => request()->routeIs('traslados.*')])>Traslados</a>
 ```
 
-### 5.6 Error: Cancelar y Cerrar llevan a una pantalla prohibida para ALMACEN
+### 5.6 Error: Cancelar y Cerrar llevan a una pantalla prohibida para ALMACEN. SIGUE ABIERTO
 
-En `movimientos/create.blade.php` y `traslados/create.blade.php`, si la pantalla se abre directamente, `url()->previous()` devuelve `/`
-(el estado, solo ADMIN) y el usuario ALMACEN recibe 403 al pulsar Cancelar o Cerrar. **Arreglo** (rol Front), en ambos archivos:
+En `movimientos/create.blade.php` y `traslados/create.blade.php`, si la pantalla se abre directamente (desde el menú o escribiendo la URL),
+el usuario ALMACEN recibe 403 al pulsar Cancelar o Cerrar. La versión actual sigue fallando:
+
+```php
+$urlCancelar = url()->previous() !== url()->current() ? url()->previous() : (auth()->user()?->rutaInicio() ?? url('/'));
+```
+
+Sin página anterior, `url()->previous()` no devuelve vacío: devuelve `/` (el estado, solo ADMIN), que es distinto de la URL actual.
+**Arreglo** (rol Front), en ambos archivos:
 
 ```php
 $urlCancelar = url()->previous(auth()->user()->rutaInicio());   // traslados: $urlCerrar
 ```
 
-Ambos arreglos (5.5 y 5.6) se probaron: con ellos pasan las 8 pruebas de `PantallasAlmacenTest`.
+Se probó: con ese cambio la prueba pasa.
 
 ### 5.7 Riesgo (CORREGIDO): `migrate --seed` creaba el usuario de prueba en la base del cliente
 
@@ -127,3 +135,19 @@ Ambos arreglos (5.5 y 5.6) se probaron: con ellos pasan las 8 pruebas de `Pantal
 
 **Corrección aplicada (rol BD):** `DatabaseSeeder::run()` quedó vacío, con un comentario que indica que el usuario de prueba
 se crea solo en la copia de pruebas con `php artisan db:seed --class=UsuarioAlmacenSeeder`. Con `--seed` ya no se crea ningún usuario.
+
+### 5.8 Error: la pantalla de entradas/salidas no puede registrar (requisito b). ABIERTO
+
+- `MovimientoController::create` arma los tipos como una lista sin `clave`: `[{cuenta, detalle, naturaleza}]`.
+- La vista usa `$t['clave'] ?? $clave`, y `$clave` es la posición en la lista. El combo queda `<option value="0" data-cuenta="593109">Merma</option>`.
+- `movimientos.js` envía `tipo: "0"` y `POST /movimientos` responde 422 *"El tipo de movimiento no existe."*: no se puede registrar ninguna entrada ni salida desde la pantalla.
+
+**Arreglo** (rol Laravel), en `app/Http/Controllers/MovimientoController.php`, método `create`:
+
+```php
+->map(fn (array $tipo, string $clave) => ['clave' => $clave, 'cuenta' => $tipo['cuenta'], 'detalle' => $tipo['etiqueta'], 'naturaleza' => null])
+```
+
+Se probó: con ese cambio pasan las 2 pruebas.
+Las pruebas nuevas abren la pantalla, toman el valor real del combo y envían exactamente lo que arma `movimientos.js`,
+para que un cambio en la vista o en la API que rompa el contrato se detecte.
