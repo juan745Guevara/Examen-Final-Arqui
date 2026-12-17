@@ -195,3 +195,31 @@ td.num, th.num { text-align: right; white-space: nowrap; font-variant-numeric: t
     .mov-acciones .boton { min-width: 0; padding-inline: .25rem; font-size: .95rem; white-space: nowrap;
         display: flex; align-items: center; justify-content: center; }
 }
+
+/* Traslados (traslados/create.blade.php). Hereda los estilos de .movimientos. */
+.movimientos [aria-invalid] { border-color: var(--err) !important; box-shadow: 0 0 0 1px var(--err); }
+.tras-bloques { display: grid; grid-template-columns: 1fr; gap: 1rem; margin-bottom: 1rem; }
+@media (min-width: 768px) { .tras-bloques { grid-template-columns: 1fr 1fr; } }
+.tras-bloque { margin: 0; min-width: 0; border-top-width: 4px; }
+.tras-origen { border-top-color: var(--err); }
+.tras-destino { border-top-color: var(--ok); }
+.tras-bloque legend { font-weight: 700; padding: 0 .4rem; margin-left: -.4rem; }
+.tras-almacen { display: flex; flex-wrap: wrap; gap: .25rem .75rem; align-items: baseline; margin: 0 0 .75rem; }
+.tras-almacen dt { font-size: .8rem; color: var(--suave); }
+.tras-almacen dd { margin: 0; font-weight: 600; }
+.tras-bloque input[readonly] { background: var(--fondo); color: var(--suave); font-variant-numeric: tabular-nums; }
+.tras-cantidad { display: flex; align-items: center; gap: .5rem; }
+.tras-cantidad input { flex: 1; min-width: 0; }
+.tras-unidad { font-weight: 700; color: var(--texto); min-width: 2.5rem; }
+.tras-bloque.con-producto .mov-info { color: var(--texto); }
+.tras-fecha, .tras-previa { margin-bottom: 1rem; }
+.tras-fecha .filtros label { max-width: 14rem; }
+.tras-previa summary { cursor: pointer; font-weight: 600; margin-bottom: .5rem; }
+.tras-previa .tabla-scroll { margin-top: .5rem; }
+.traslados .mov-pie { justify-content: flex-end; }
+@media (max-width: 640px) {
+    .tras-fecha .filtros label { max-width: none; }
+    .traslados .mov-producto { flex-wrap: wrap; }
+    .traslados .mov-producto .boton { flex: 1 1 100%; }
+    .traslados .tras-acciones { grid-template-columns: 2fr 1fr; }
+}

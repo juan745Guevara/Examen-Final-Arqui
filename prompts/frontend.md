@@ -18,3 +18,11 @@ Tarea: Crear la vista resources/views/movimientos/create.blade.php para registra
 Restricciones: Solo vistas, CSS y JS; no tocar app/ ni routes/. Pensado para celular/tablet: en pantallas pequeñas la lista se muestra como tarjetas y los botones son grandes. Reutilizar las clases de app.css. No hagas commits. Deja las otras pantallas pendientes.
 Resultado: Pantalla de Entradas/Salidas lista para conectarse al backend.
 Resultado obtenido: creó movimientos/create.blade.php, public/js/movimientos.js y estilos en app.css. Pendiente backend: ruta movimientos.store (POST JSON) y pasar $tiposMovimiento/$almacenes.
+
+## Prompt 3 – Traslados (08:43)
+Siguiente etapa. No hagas commits.
+Rol: Desarrollador frontend experto en Laravel 12 Blade, HTML, CSS y JS (sin React/Vue).
+Contexto: Con el sistema en estudio (raíz, ignora backend/). Ya existen partials/buscador.blade.php (con public/js/buscador.js) y movimientos/create.blade.php. Revisa docs/legacy/formTraslados.jpg y docs/legacy/traslados.xlsx.
+Tarea: Crear resources/views/traslados/create.blade.php: bloque ORIGEN (almacén, cuenta, producto con botón Buscar Producto que abre el buscador, cantidad y unidad) y bloque DESTINO igual, Fecha, botones Trasladar y Cerrar. Validar en el navegador que origen y destino no sean el mismo producto, que la cantidad sea mayor a 0 y no supere el stock de origen. Enviar por POST JSON a la ruta traslados.store y mostrar el mensaje de éxito o los errores 422.
+Restricciones: Solo vistas, CSS y JS; no tocar app/ ni routes/. Responsivo (en celular los bloques uno debajo del otro). Reutilizar app.css y el mismo estilo de movimientos. No hagas commits. Deja las otras tareas pendientes.
+Resultado: Pantalla de traslados lista para conectarse al backend.
