@@ -1,6 +1,15 @@
-# SisInventarios
+# SisInventarios – Market Campo Verde
 
-Sistema de inventario web para **Market Campo Verde** (Laravel 12, arquitectura por capas / MVC) sobre la base Firebird 3.0 legacy `STORE.FDB`.
+**Examen Final – Arquitectura de Software (FIIS – UNAS)** · Grupo A · 17-12-2026 · Docente: Ing. Hubel Solis Bonifacio
+
+| Integrante | Rol |
+|---|---|
+| Quispe Chavez, Miguel Andy | 1. Base de datos y arquitectura (`docs/ARQUITECTURA.md`, `docs/BASE_DATOS.md`, `database/`) |
+| López González, Lourdes Xiomara | 2. Frontend (pantallas Blade responsivas, buscador modal, menú por rol) |
+| Guevara Cuchilla, Juan Alfredo | 3. Laravel backend (login legacy y roles, entradas/salidas, traslados, buscador) |
+| Dávila Isidro, Cristopher Leandro | 4. Pruebas unitarias, de integración y E2E (`tests/`, `docs/PRUEBAS.md`) |
+
+Sistema de inventario web para **Market Campo Verde** (Laravel 12, arquitectura por capas / MVC) sobre la base Firebird 3.0 legacy `STORE.FDB` (ODS 12, WIN1252).
 Interfaz responsiva para celular, tablet y PC (Android, iOS, Windows y Linux).
 
 Cubre los cuatro requisitos del examen:
@@ -12,7 +21,7 @@ Cubre los cuatro requisitos del examen:
 | c | Traslados entre productos/almacenes (formTraslados) | `/traslados/nuevo` |
 | d | Registros en REGISTRO idénticos a los del legacy (`salidas.xlsx`, `traslados.xlsx`) | probado en `tests/` |
 
-Documentación: [arquitectura](docs/ARQUITECTURA.md) · [base de datos](docs/BASE_DATOS.md) · [diccionario](docs/DICCIONARIO_DATOS.md) · [plan del examen](docs/PLAN_EXAMEN.md) · [pruebas](docs/PRUEBAS.md).
+Documentación: [arquitectura](docs/ARQUITECTURA.md) · [capturas](docs/capturas/) · [base de datos](docs/BASE_DATOS.md) · [diccionario](docs/DICCIONARIO_DATOS.md) · [plan del examen](docs/PLAN_EXAMEN.md) · [pruebas](docs/PRUEBAS.md).
 
 ## Requisitos
 
@@ -35,7 +44,7 @@ Configura la conexión en `.env`:
 DB_CONNECTION=firebird
 DB_HOST=localhost
 DB_PORT=3050
-DB_DATABASE="C:/Ecorsasoft/STORE.FDB"
+DB_DATABASE="C:/ruta/STORE.FDB"   # o el alias registrado en Firebird, p. ej. "STOREF.FDB"
 DB_USERNAME=SYSDBA
 DB_PASSWORD=tu_clave
 DB_CHARSET=UTF8
@@ -104,7 +113,7 @@ Rol ALMACEN (y ADMIN):
 - `CUENTAS.MONTO` y `CUENTAS.CANTIDAD` (saldo y stock) los recalculan los triggers `RECALCULO_*`.
 - Los modelos `Cuenta` y `Registro` son **de solo lectura** (trait `SoloLectura`). La única escritura es la de almacén, por `App\Services\Almacen\RegistrarMovimiento`.
 - `REGISTRO.FECHADETALLE` y `REGISTRO.UNIDADPRODUCTO` son columnas calculadas (`COMPUTED BY`): no se insertan.
-- `TIPO_SESION`: 0 sistema, 1 caja, 2 venta, 3 almacén, 4 servicios inicial, 5 liquidación, 7 carga inicial. Con dos dígitos, la unidad es el punto de venta (21 = venta en PV 1).
+- `TIPO_SESION` (comentario de la columna en la BD): 0 sistema, 1 caja, 2 venta, 3 almacén, 4 recepción, 5 liquidación, 6 bancos, 7 exportación, 8 cierre, 9 descuentos, 10 otros. Con dos dígitos, la unidad es el punto de venta (21 = venta en PV 1; 30 = traslado de almacén).
 
 ### Entradas, salidas y traslados (requisitos b, c y d)
 
@@ -176,6 +185,31 @@ La prueba en navegador (`tests/E2E/flujo_almacen.py`, Python + Playwright con Ch
 se ejecuta sobre otra copia (`STORE_E2E_PRUEBAS.FDB`) y otro servidor. Pasos en [docs/PRUEBAS.md](docs/PRUEBAS.md), sección 6.
 
 No se suben `.env`, `vendor/`, `*.FDB` ni `*.FBK`.
+
+## Capturas
+
+| Pantalla | Captura |
+|---|---|
+| Entradas / salidas | [salidas.png](docs/capturas/salidas.png) · [celular](docs/capturas/salidas-celular.png) |
+| Traslados | [traslados.png](docs/capturas/traslados.png) |
+| Buscador por almacén y `;` | [buscador.png](docs/capturas/buscador.png) |
+| Menú del rol ALMACEN | [menu-almacen.png](docs/capturas/menu-almacen.png) · [celular](docs/capturas/menu-celular.png) |
+
+## Estructura del repositorio
+
+| Carpeta | Contenido |
+|---|---|
+| `app/` | Controladores, servicios de dominio (`Services/Almacen`), login legacy (`Auth`, `Support/CifradoLegacy`), middleware de roles |
+| `resources/views/`, `public/` | Pantallas Blade, CSS y JS (sin Node/Vite) |
+| `database/sql/` | Consultas SQL de apoyo y verificación (solo SELECT) |
+| `database/seeders/` | `UsuarioAlmacenSeeder` (usuario de prueba, solo en copias) |
+| `tests/` | Unit, Feature, Integration y E2E |
+| `docs/` | Arquitectura, base de datos, diccionario de datos, DDL, pruebas, capturas y requerimientos (`docs/legacy/`, enunciado) |
+| `prompts/` | Prompts usados con el agente de IA por rol |
+
+## Uso de IA
+
+El desarrollo se hizo con un agente de IA (Claude Code) siguiendo el formato del curso (rol, contexto, tarea, restricciones, resultado), una etapa por prompt y un commit por etapa. El contexto común del proyecto está en `CLAUDE.md` y los prompts de cada rol en `prompts/`.
 
 ## Producción (hosting barato)
 

@@ -1,3 +1,5 @@
+> **Nota:** plan de trabajo elaborado al inicio del examen. El proyecto Laravel quedó en la raíz del repositorio (no en `backend/`) y el reparto final de tareas está en el README.
+
 # PLAN DEL EXAMEN – Market Campo Verde (Grupo A) · entrega 11:00 am
 
 > **Estado al 17-12-2026:** los cuatro requisitos (a, b, c, d) están implementados y probados: 262 pruebas PHPUnit en verde y prueba en navegador 6 de 6. Lo que cambió respecto a este plan: en traslados `PRODUCTO` queda NULL (como el legacy, no `''`), y el buscador quedó en `/productos/buscar`. Estado detallado en `ARQUITECTURA.md` (secciones 6 y 9) y `PRUEBAS.md`.
