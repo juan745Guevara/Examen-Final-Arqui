@@ -7,7 +7,8 @@
 
     Envía POST JSON a traslados.store:
       { origen, destino, cantidad_origen, cantidad_destino, fecha, almacen_origen, almacen_destino }
-    (origen/destino = CUENTAS.LINK de los productos) y espera 200/201 { message?, dual?, url? } o 422 { errors }.
+    (origen/destino = CUENTAS.NOREG, TrasladoController@store) y espera 201 { dual, noregs, diferencia, message },
+    422 { errors } o 409 { message } (producto bloqueado por otro usuario).
 --}}
 @extends('layouts.app')
 
@@ -15,12 +16,15 @@
 
 @php
     $almacenInicial = (string) ($almacen ?? config('inventario.ajuste.cuenta_stock', '20801'));
-    $urlTrasladar = \Illuminate\Support\Facades\Route::has('traslados.store') ? route('traslados.store') : url('/traslados');
-    $urlCerrar = url()->previous() !== url()->current() ? url()->previous() : route('estado');
+    $ruta = fn ($n) => \Illuminate\Support\Facades\Route::has($n);
+    $urlTrasladar = $ruta('traslados.store') ? route('traslados.store') : url('/traslados');
+    $urlCerrar = url()->previous() !== url()->current() ? url()->previous() : (auth()->user()?->rutaInicio() ?? url('/'));
+    // Enlace "Ver registro" solo para quien puede abrir REGISTRO (ADMIN).
+    $urlRegistro = $ruta('registros.show') && auth()->user()?->tieneRol('admin') ? route('registros.show', 999999999) : '';
 @endphp
 
 @section('contenido')
-    <div id="traslados" class="movimientos traslados" data-trasladar="{{ $urlTrasladar }}" data-almacen="{{ $almacenInicial }}">
+    <div id="traslados" class="movimientos traslados" data-trasladar="{{ $urlTrasladar }}" data-registro="{{ $urlRegistro }}" data-almacen="{{ $almacenInicial }}">
         <h1>Traslados entre almacenes</h1>
 
         <div class="panel" id="tras-mensaje" role="status" hidden></div>
@@ -66,7 +70,7 @@
             <div class="panel tras-fecha">
                 <div class="filtros">
                     <label class="mov-angosto">Fecha
-                        <input type="date" id="tras-fecha" value="{{ now()->format('Y-m-d') }}" required>
+                        <input type="date" id="tras-fecha" value="{{ now()->format('Y-m-d') }}" max="{{ now()->format('Y-m-d') }}" required>
                     </label>
                 </div>
             </div>

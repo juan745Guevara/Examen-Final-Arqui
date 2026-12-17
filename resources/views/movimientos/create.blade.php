@@ -2,44 +2,51 @@
     Entradas y Salidas de productos (equivalente a "Salida de Productos" del legacy, docs/legacy/formSalidas.jpg).
 
     Variables opcionales que puede pasar el controlador:
-      $tiposMovimiento  Tipos del combo "Detalle Mov.": [{ cuenta|LINK, detalle|DETALLE, naturaleza?: 'salida'|'entrada'|null }]
-                        o [cuenta => detalle]. Por defecto solo Merma (593109).
+      $tiposMovimiento  Tipos del combo "Detalle Mov.": [{ clave, etiqueta, cuenta?, naturaleza?: 'salida'|'entrada' }]
+                        o [clave => etiqueta]. Si no se pasa, se cargan de GET movimientos.tipos
+                        ({ sentidos, tipos: [{ clave, etiqueta, cuenta }] }, MovimientoController@tipos).
       $almacenes        Se pasa tal cual al buscador (partials/buscador).
       $almacen          LINK del almacén preseleccionado en el buscador (por defecto inventario.ajuste.cuenta_stock).
       $tipo             'salida' (defecto) o 'entrada'.
 
-    Envía POST JSON a movimientos.store:
-      { tipo, documento, fecha, turno, movimiento, movimiento_nombre, detalle,
-        items: [{ producto, cantidad, pu }] }
-    y espera 200/201 { message?, dual?, url? } o 422 { errors }.
+    Envía POST JSON a movimientos.store (MovimientoController@store):
+      { sentido: 'salida'|'entrada', tipo: <clave>, glosa, documento, fecha, items: [{ producto: NOREG, cantidad }] }
+    y espera 201 { dual, noregs, total, message }, 422 { errors } o 409 { message } (producto bloqueado).
 --}}
 @extends('layouts.app')
 
 @section('titulo', 'Entradas y salidas')
 
 @php
-    $tipos = collect($tiposMovimiento ?? ['593109' => 'Merma'])
+    $tipos = collect($tiposMovimiento ?? [])
         ->map(function ($t, $clave) {
             if (is_array($t) || is_object($t)) {
                 $t = (array) $t;
                 return [
-                    'cuenta' => (string) ($t['cuenta'] ?? $t['CUENTA'] ?? $t['LINK'] ?? $t['link'] ?? $clave),
-                    'detalle' => trim((string) ($t['detalle'] ?? $t['DETALLE'] ?? $t['nombre'] ?? '')),
+                    'clave' => (string) ($t['clave'] ?? $clave),
+                    'etiqueta' => trim((string) ($t['etiqueta'] ?? $t['detalle'] ?? $t['DETALLE'] ?? $clave)),
+                    'cuenta' => (string) ($t['cuenta'] ?? $t['LINK'] ?? ''),
                     'naturaleza' => $t['naturaleza'] ?? null,
                 ];
             }
-            return ['cuenta' => (string) $clave, 'detalle' => trim((string) $t), 'naturaleza' => null];
+            return ['clave' => (string) $clave, 'etiqueta' => trim((string) $t), 'cuenta' => '', 'naturaleza' => null];
         })
         ->values();
+    $ruta = fn ($n) => \Illuminate\Support\Facades\Route::has($n);
+    $urlTipos = $tipos->isEmpty() && $ruta('movimientos.tipos') ? route('movimientos.tipos') : '';
+    // Enlace "Ver registro" solo para quien puede abrir REGISTRO (ADMIN).
+    $urlRegistro = $ruta('registros.show') && auth()->user()?->tieneRol('admin') ? route('registros.show', 999999999) : '';
 
     $tipoInicial = in_array($tipo ?? null, ['salida', 'entrada'], true) ? $tipo : 'salida';
-    $urlRegistrar = \Illuminate\Support\Facades\Route::has('movimientos.store') ? route('movimientos.store') : url('/movimientos');
-    $urlCancelar = url()->previous() !== url()->current() ? url()->previous() : route('estado');
+    $urlRegistrar = $ruta('movimientos.store') ? route('movimientos.store') : url('/movimientos');
+    $urlCancelar = url()->previous() !== url()->current() ? url()->previous() : (auth()->user()?->rutaInicio() ?? url('/'));
 @endphp
 
 @section('contenido')
     <div id="movimientos" class="movimientos"
          data-registrar="{{ $urlRegistrar }}"
+         data-tipos="{{ $urlTipos }}"
+         data-registro="{{ $urlRegistro }}"
          data-almacen="{{ $almacen ?? config('inventario.ajuste.cuenta_stock', '20801') }}"
          data-stock-negativo="{{ config('inventario.permitir_stock_negativo') ? '1' : '0' }}">
 
@@ -56,10 +63,11 @@
 
             <div class="filtros">
                 <label>Nº Doc
-                    <input type="text" id="mov-documento" maxlength="20" inputmode="numeric" autocomplete="off" required>
+                    <input type="text" id="mov-documento" maxlength="20" inputmode="numeric" autocomplete="off" required
+                           pattern="[\p{L}\p{N}\-\/]+" title="Solo letras, números, - y /">
                 </label>
                 <label>Fecha
-                    <input type="date" id="mov-fecha" value="{{ now()->format('Y-m-d') }}" required>
+                    <input type="date" id="mov-fecha" value="{{ now()->format('Y-m-d') }}" max="{{ now()->format('Y-m-d') }}" required>
                 </label>
                 <label>Turno
                     <select id="mov-turno">
@@ -73,13 +81,15 @@
             <div class="filtros">
                 <label class="mov-angosto">Detalle Mov.
                     <select id="mov-movimiento" required>
-                        @foreach ($tipos as $t)
-                            <option value="{{ $t['cuenta'] }}" data-naturaleza="{{ $t['naturaleza'] }}">{{ $t['detalle'] }}</option>
-                        @endforeach
+                        @forelse ($tipos as $t)
+                            <option value="{{ $t['clave'] }}" data-cuenta="{{ $t['cuenta'] }}" data-naturaleza="{{ $t['naturaleza'] }}">{{ $t['etiqueta'] }}</option>
+                        @empty
+                            <option value="" disabled selected>Cargando tipos…</option>
+                        @endforelse
                     </select>
                 </label>
                 <label class="mov-ancho">Detalle (glosa)
-                    <input type="text" id="mov-detalle" maxlength="40" autocomplete="off" placeholder="ej.: POR CONTEO EN PRODUCTOS">
+                    <input type="text" id="mov-detalle" maxlength="64" autocomplete="off" placeholder="ej.: POR CONTEO EN PRODUCTOS">
                 </label>
             </div>
         </form>
