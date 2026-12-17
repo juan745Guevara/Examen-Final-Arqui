@@ -44,8 +44,8 @@ class TrasladoController extends Controller
         $cantidad = ['required', 'numeric', 'decimal:0,4', 'gt:0', 'max:999999'];
 
         $datos = $request->validate([
-            'origen' => ['required', 'regex:/^\d{1,32}$/'],
-            'destino' => ['required', 'regex:/^\d{1,32}$/', 'different:origen'],
+            'origen' => ['required', 'regex:/^(?!0+$)\d{1,32}$/'],
+            'destino' => ['required', 'regex:/^(?!0+$)\d{1,32}$/', 'different:origen'],
             'cantidad_origen' => $cantidad,
             'cantidad_destino' => $cantidad,
             'fecha' => ['nullable', 'date_format:Y-m-d', 'before_or_equal:today'],
