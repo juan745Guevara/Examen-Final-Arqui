@@ -42,6 +42,15 @@ return [
     ],
 
     /*
+    | Traslados entre productos/almacenes (POST /traslados, formato de docs/legacy/traslados.xlsx).
+    | Tres líneas con DUAL = NOREG de la primera.
+    */
+    'traslados' => [
+        'tipo_sesion' => 30,
+        'igv' => '0.18',
+    ],
+
+    /*
     | Roles del login (FBUSERSV4.CATEGORIA, sin distinguir mayúsculas). Varias categorías separadas por coma.
     | admin: todo. almacen: solo ajuste de stock, traslados y almacenes (entradas/salidas).
     | Cualquier otra categoría no puede ingresar al sistema web.
