@@ -78,7 +78,7 @@ class MovimientoController extends Controller
             'documento' => ['required', 'string', 'max:20', 'regex:/^[\pL\pN\-\/]+$/u'],
             'fecha' => ['nullable', 'date_format:Y-m-d', 'before_or_equal:today'],
             'items' => ['required', 'array', 'min:1', 'max:'.config('inventario.max_productos')],
-            'items.*.producto' => ['required', 'regex:/^\d{1,32}$/'],
+            'items.*.producto' => ['required', 'regex:/^(?!0+$)\d{1,32}$/'],
             'items.*.cantidad' => ['required', 'numeric', 'decimal:0,4', 'gt:0', 'max:999999'],
         ], [
             'tipo.in' => 'El tipo de movimiento no existe.',

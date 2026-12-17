@@ -15,7 +15,7 @@ use Carbon\CarbonInterface;
  *
  * Valores tomados del Excel: PC = PV = costo (CUENTAS.PC), PU = PU_OR = precio de venta (CUENTAS.PU),
  * SUBTOTAL = MONTO, IGV 0.18 (NULL en la línea 3), UNIDAD del producto ('' en la línea 3),
- * PRODUCTO y CODIGO_VENDEDOR vacíos. La línea 3 absorbe la diferencia de valor para que el DUAL sume 0.
+ * PRODUCTO NULL y CODIGO_VENDEDOR vacío. La línea 3 absorbe la diferencia de valor para que el DUAL sume 0.
  * Clase pura (sin base de datos).
  */
 class LineasTraslado
@@ -55,7 +55,8 @@ class LineasTraslado
         // FECHADETALLE y UNIDADPRODUCTO son COMPUTED BY: no se insertan.
         $comunes = [
             'FECHA' => $fecha->toDateString(),
-            'PRODUCTO' => '',
+            // NULL, no '': así UNIDADPRODUCTO (COMPUTED BY UNIDAD||' '||PRODUCTO||…) queda NULL como en el Excel.
+            'PRODUCTO' => null,
             'CANCELADO' => 0,
             'RESTO' => 0,
             'TURNO' => 0,
