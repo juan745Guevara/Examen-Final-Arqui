@@ -1,6 +1,6 @@
 # Pruebas – SisInventarios (Market Campo Verde)
 
-Responsable: rol 4, Pruebas. Rama actual: `feature/pruebas-validacion-examen`.
+Responsable: rol 4, Pruebas. Rama actual: `feature/pruebas-100`.
 
 ## 1. Base de datos de pruebas
 
@@ -35,9 +35,9 @@ php artisan test --filter Traslado        # un grupo
 
 ## 3. Estado actual
 
-**262 pruebas PHP: todas en verde** (17-12-2026, sobre main `d3f779e`). **Prueba en navegador (E2E): 6 de 6 pasos OK.** Ver sección 6.
+**262 pruebas PHP: todas en verde** (17-12-2026, sobre main `3c686eb`). **Prueba en navegador (E2E): 6 de 6 pasos OK.** Ver sección 6.
 
-No queda ningún error abierto que impida usar el sistema. Las dos diferencias de pantalla frente al legacy quedaron corregidas en main: 5.10 (PU del buscador, PR #27) y 5.11 (botón Imprimir e Imprimir al registrar, PR #26). Corregidos en main: 5.1 (PRODUCTO NULL), 5.5 (menú), 5.6 (Cancelar/Cerrar, #20), 5.7 (seeder) y 5.8 (combo Detalle Mov.).
+No queda ningún error ni diferencia abierta. **Validación contra el enunciado: 100/100** (sección 7). Corregidos en main: 5.1 (PRODUCTO NULL), 5.5 (menú), 5.6 (Cancelar/Cerrar, #20), 5.7 (seeder), 5.8 (combo Detalle Mov.), 5.10 (PU del buscador, #26 y #27) y 5.11 (Imprimir, #26).
 
 | Suite | Del docente | Nuevas | Total |
 |---|---|---|---|
@@ -160,13 +160,13 @@ para que un cambio en la vista o en la API que rompa el contrato se detecte.
 - Por eso `BloqueoConcurrenteTest` simula el error de Firebird (los controladores lo reconocen por el texto `lock conflict`, `deadlock` o `update conflicts`) con un mock en lugar de forzarlo con dos conexiones.
 - **No requiere cambios.** Si el equipo quiere que el segundo usuario reciba 409 en vez de esperar, habría que ejecutar `SET TRANSACTION NO WAIT` o `LOCK TIMEOUT n` al iniciar la transacción (rol Laravel). Es opcional.
 
-### 5.10 Diferencia: la columna PU del buscador muestra PV, y el legacy muestra `CUENTAS.PU`. CORREGIDO (PR #27)
+### 5.10 Diferencia: la columna PU del buscador muestra PV, y el legacy muestra `CUENTAS.PU`. CORREGIDO (#26, #27)
 
 En `Buscador.jpg` la columna PU de "Ajinomen Gallina 50g" vale **4.5**. Es `CUENTAS.PU`, el mismo valor que el traslado graba en `REGISTRO.PU`.
 El buscador del web muestra **3.4**, que es `CUENTAS.PV`: `BuscarProductos` no lee la columna `PU`, y `buscador.js` usa PV como PU.
 No cambia ningún registro de REGISTRO; solo el precio que ve el usuario. **Arreglo** (Laravel + Front): agregar `PU` al `select` de `BuscarProductos::buscar` y mostrarlo en la columna PU del modal.
 
-### 5.11 Diferencia: falta "Imprimir" en entradas/salidas. CORREGIDO (PR #26)
+### 5.11 Diferencia: falta "Imprimir" en entradas/salidas. CORREGIDO (#26)
 
 `formSalidas.jpg` tiene el botón **Imprimir** y la casilla **Imprimir al registrar**; la pantalla web no los tiene. El resto de los campos coinciden.
 El campo Turno se muestra pero no se graba: el web graba `TURNO = 0`, como `salidas.xlsx`, aunque el formulario legacy diga "Mañana".
@@ -187,7 +187,7 @@ python tests/E2E/flujo_almacen.py --url http://127.0.0.1:8001    # en otra termi
 
 El servidor se levanta desde `public/` porque el router de Laravel busca `index.php` en el directorio actual. Las capturas quedan en `storage/logs/e2e/` (no se suben).
 
-Resultado del 17-12-2026, sobre main `94999ae` (copia E2E restaurada de nuevo):
+Resultado del 17-12-2026, sobre main `3c686eb` (copia E2E restaurada de nuevo):
 
 | Paso | Resultado |
 |---|---|
@@ -213,10 +213,10 @@ Puntaje propio sobre 100. El enunciado no trae rúbrica, así que cada punto del
 | Arquitectura: comparar MVC, MVP, por capas y microservicios; decidir; verificar si la actual responde; hosting barato | 15 | **15** | `docs/ARQUITECTURA.md` (comparación, decisión por capas/MVC, diagrama, sección 6 verificada, optimizaciones); `php artisan optimize` funciona | – |
 | a) Login con usuario y clave del sistema anterior (FBUSERSV4, `cifrado.pas`, sin bcrypt) | 12 | **12** | `CifradoLegacyTest` lee la tabla del propio `.pas`; `LoginLegacyTest` con usuarios reales; E2E paso 1 | – |
 | a) ADMIN todo; ALMACEN solo ajuste de stock, traslados y almacenes | 8 | **8** | `RolesAccesoTest` (toda ruta tiene rol), menú por rol, E2E paso 2 | – |
-| b) Registrar salidas y entradas en el web | 12 | **12** | `/movimientos/nuevo`; mismos campos que `formSalidas.jpg` (incluye Imprimir e Imprimir al registrar); `SalidaEntradaEscrituraTest`, E2E paso 3 | – |
+| b) Registrar salidas y entradas en el web | 12 | **12** | `/movimientos/nuevo`; mismos campos que `formSalidas.jpg`, incluidos Imprimir e Imprimir al registrar; `SalidaEntradaEscrituraTest`, E2E paso 3 | – |
 | b) Desde celular o tablet | 8 | **8** | Mobile first, 5 tamaños sin desborde, E2E en 390×844 | – |
 | c) Transferencia de producto entre almacenes | 15 | **15** | `/traslados/nuevo`; mismos campos que `formTraslados.jpg`; `TrasladoEscrituraTest`, E2E paso 4 | – |
-| Buscador: términos separados por `;` y por almacén (b y c) | 10 | **10** | `ajinomen;Gallina` en el almacén 20801 da los mismos 4 productos que `Buscador.jpg`, con PU = `CUENTAS.PU`; combo de almacenes | – |
+| Buscador: términos separados por `;` y por almacén (b y c) | 10 | **10** | `ajinomen;Gallina` en el almacén 20801 da los mismos 4 productos que `Buscador.jpg`, con PU 4.5; combo de almacenes | – |
 | d) Registros compatibles con el legacy (`salidas.xlsx`, `traslados.xlsx`) | 15 | **15** | Comparación columna por columna con los Excel (Unit e Integration), suma 0 por DUAL, triggers, TIPO_SESION 3 y 30 | – |
 | Entrega por enlace Git | 5 | **5** | Repositorio en GitHub con PRs por rol | – |
 | **Total** | **100** | **100** | | |
@@ -226,4 +226,10 @@ Notas que no restan puntos:
 - **Almacenes:** la base tiene un solo almacén (20801 Market Campo Verde). El traslado y el buscador aceptan cualquier hijo de la cuenta 208, pero solo se pudo probar dentro de 20801.
 - **Datos del cliente, no del sistema:** el stock desfasado de Mermas (5.3). Además, en la base del cliente no hay usuarios ALMACEN; se crean desde el sistema anterior (5.4).
 
-Las diferencias 5.10 y 5.11 quedaron corregidas en main (PR #27 y #26).
+Primera validación: 98/100. Faltaban 5.10 y 5.11, que se corrigieron en #26 y #27. Se comprobaron en Chrome (pantalla de celular) sobre la copia E2E:
+- El buscador muestra PU 4.5 para "Ajinomen Gallina 50g", como `Buscador.jpg`.
+- La lista y el total siguen usando el costo PC (3.40), como `formSalidas.jpg`.
+- El botón Imprimir abre la impresión, y al imprimir se ocultan el menú y los botones.
+- Con la casilla "Imprimir al registrar" marcada, se imprime después de grabar.
+
+`BuscarProductosTest` comprueba ahora que PU = 4.5.
