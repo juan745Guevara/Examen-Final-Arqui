@@ -5,6 +5,7 @@ use App\Http\Controllers\AlmacenController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\CuentaController;
 use App\Http\Controllers\EstadoController;
+use App\Http\Controllers\MovimientoController;
 use App\Http\Controllers\RegistroController;
 use Illuminate\Support\Facades\Route;
 
@@ -40,5 +41,9 @@ Route::middleware('auth')->group(function () {
         Route::get('/ajuste-stock', [AjusteStockController::class, 'index'])->name('ajuste.index');
         Route::get('/ajuste-stock/productos', [AjusteStockController::class, 'productos'])->name('ajuste.productos');
         Route::post('/ajuste-stock', [AjusteStockController::class, 'store'])->name('ajuste.store');
+
+        // Entradas y salidas (formSalidas): API JSON para la vista.
+        Route::get('/movimientos/tipos', [MovimientoController::class, 'tipos'])->name('movimientos.tipos');
+        Route::post('/movimientos', [MovimientoController::class, 'store'])->name('movimientos.store');
     });
 });
