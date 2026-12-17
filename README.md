@@ -30,7 +30,21 @@ DB_PASSWORD=tu_clave
 DB_CHARSET=UTF8
 ```
 
-`store.fdb` ya contiene metadata y datos: **no se usan migraciones ni seeders**.
+`store.fdb` ya contiene metadata y datos. Las únicas migraciones son las del login (tablas `users` y `migrations`):
+
+```bash
+php artisan migrate --seed   # crea las tablas y el usuario ADMIN (clave inicial Abcd1234$)
+```
+
+### Login
+
+Todo el sistema exige sesión (middleware `auth` de Laravel). El ingreso es por `username` + contraseña en `/login`,
+con bloqueo de un minuto tras 5 intentos fallidos y opción «Mantener la sesión iniciada».
+El usuario no distingue mayúsculas (se guarda en mayúsculas, como `NICK`); la contraseña sí.
+
+En Firebird 2.5, la gramática de esquema del paquete no funciona con Laravel 12. `App\Database\Schema\FirebirdSchemaGrammar`
+la reemplaza: los `id` autoincrementales se crean con generador + trigger (`GEN_USERS_ID`, `TRG_USERS_ID_BI`) e
+`insertGetId` usa `INSERT ... RETURNING`.
 Sesión y caché usan archivos (`SESSION_DRIVER=file`, `CACHE_STORE=file`) y las colas son síncronas, para no crear tablas en la base.
 
 ## Uso
@@ -100,5 +114,5 @@ Para crear o renovar la copia (con la contraseña de SYSDBA en `ISC_PASSWORD`):
 set ISC_USER=SYSDBA
 set ISC_PASSWORD=tu_clave
 "C:\Program Files\Firebird\Firebird_2_5\bin\gbak.exe" -b -g localhost:C:/Ecorsasoft/STORE.FDB storage/firebird/STORE_PRUEBAS.FBK
-"C:\Program Files\Firebird\Firebird_2_5\bin\gbak.exe" -rep storage/firebird/STORE_PRUEBAS.FBK localhost:C:/laragon/www/sisinventarios/storage/firebird/STORE_PRUEBAS.FDB
+"C:\Program Files\Firebird\Firebird_2_5\bin\gbak.exe" -rep storage/firebird/STORE_PRUEBAS.FBK localhost:C:/laragon/www/Examen-Final-Arqui/storage/firebird/STORE_PRUEBAS.FDB
 ```

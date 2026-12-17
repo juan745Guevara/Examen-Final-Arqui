@@ -2,7 +2,11 @@
 
 namespace App\Database;
 
+use App\Database\Query\FirebirdProcessor;
+use App\Database\Query\FirebirdQueryGrammar;
+use App\Database\Schema\FirebirdSchemaGrammar;
 use Closure;
+use Xgrz\Firebird\Schema\Builder as SchemaBuilder;
 use PDO;
 use Throwable;
 use Xgrz\Firebird\FirebirdConnection as BaseFirebirdConnection;
@@ -17,6 +21,31 @@ use Xgrz\Firebird\FirebirdConnection as BaseFirebirdConnection;
  */
 class FirebirdConnection extends BaseFirebirdConnection
 {
+    protected function getDefaultQueryGrammar(): FirebirdQueryGrammar
+    {
+        return new FirebirdQueryGrammar($this);
+    }
+
+    protected function getDefaultPostProcessor(): FirebirdProcessor
+    {
+        return new FirebirdProcessor;
+    }
+
+    /** La gramática de esquema del paquete no carga en Laravel 12; se usa la propia. */
+    protected function getDefaultSchemaGrammar()
+    {
+        return new FirebirdSchemaGrammar($this);
+    }
+
+    public function getSchemaBuilder(): SchemaBuilder
+    {
+        if (is_null($this->schemaGrammar)) {
+            $this->useDefaultSchemaGrammar();
+        }
+
+        return new SchemaBuilder($this);
+    }
+
     protected function executeBeginTransactionStatement()
     {
         $pdo = $this->getPdo();

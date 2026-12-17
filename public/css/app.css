@@ -78,3 +78,22 @@ td.num, th.num { text-align: right; white-space: nowrap; font-variant-numeric: t
 .items input[type=number] { width: 7rem; font: inherit; padding: .4rem; border: 1px solid var(--borde); border-radius: .4rem; background: var(--panel); color: var(--texto); text-align: right; }
 .quitar { background: transparent; border: 0; color: var(--err); font: inherit; cursor: pointer; padding: .3rem .5rem; }
 .acciones { display: flex; gap: .5rem; flex-wrap: wrap; margin-top: 1rem; }
+
+/* Login */
+.pagina-login { display: flex; min-height: 100vh; align-items: center; justify-content: center; padding: 1rem; }
+.login { width: 100%; max-width: 22rem; background: var(--panel); border: 1px solid var(--borde); border-radius: .75rem; padding: 1.5rem; }
+.login h1 { margin-top: 0; }
+.login .campo { max-width: none; }
+.login .boton { width: 100%; margin-top: .5rem; }
+.recordar { display: flex; align-items: center; gap: .5rem; margin-bottom: .5rem; }
+.sesion { display: flex; align-items: center; gap: .5rem; }
+.sesion form { margin: 0; }
+.sesion button { background: transparent; border: 1px solid var(--borde); color: var(--texto); font: inherit; padding: .3rem .6rem; border-radius: .4rem; cursor: pointer; }
+
+/* Ajuste de stock */
+.lista-ajuste { max-height: 22rem; overflow-y: auto; border: 1px solid #d0d5dd; border-radius: 6px; margin-bottom: 1rem; }
+.lista-ajuste tbody tr { cursor: pointer; }
+.lista-ajuste tbody tr:hover, .lista-ajuste tbody tr:focus { background: #eef4ff; outline: none; }
+.lista-ajuste tbody tr.seleccionada { background: #d6e4ff; font-weight: 600; }
+.fila-ajuste { display: flex; gap: .5rem; margin-bottom: 1rem; }
+.fila-ajuste input { flex: 1; min-width: 0; }
