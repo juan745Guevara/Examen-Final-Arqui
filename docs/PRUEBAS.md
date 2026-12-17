@@ -35,20 +35,19 @@ php artisan test --filter Traslado        # un grupo
 
 ## 3. Estado actual
 
-**251 pruebas: 248 en verde y 3 en rojo** (1 852 aserciones). Las 3 en rojo muestran 2 errores reales de las pantallas:
+**252 pruebas: 250 en verde y 2 en rojo.** Las 2 en rojo muestran un solo error abierto (5.6, rol Front):
 
-| Prueba en rojo | Error | Responsable |
-|---|---|---|
-| `PantallasAlmacenTest::test_el_combo_detalle_mov_usa_la_clave_que_acepta_la_api` | 5.8 | Laravel / Front |
-| `VistasAlmacenEscrituraTest::test_la_pantalla_de_entradas_y_salidas_puede_registrar` | 5.8 | Laravel / Front |
-| `PantallasAlmacenTest::test_cerrar_y_cancelar_no_llevan_a_una_pantalla_prohibida_para_almacen` | 5.6 | Front |
+| Prueba en rojo | Caso |
+|---|---|
+| `PantallasAlmacenTest::test_cerrar_y_cancelar_no_llevan_a_una_pantalla_prohibida_para_almacen` | Pantalla abierta sin página anterior: el botón lleva a `/` (estado, solo ADMIN) |
+| `PantallasAlmacenTest::test_cerrar_y_cancelar_no_vuelven_a_una_pagina_que_dio_403` | El usuario pasó antes por una página prohibida (p. ej. `/cuentas`): el botón vuelve ahí |
 
-Ya corregidos en main: 5.1 (PRODUCTO NULL en traslados) y 5.5 (menú).
+Ya corregidos en main: 5.1 (PRODUCTO NULL), 5.5 (menú), 5.7 (seeder) y 5.8 (combo Detalle Mov.).
 
 | Suite | Del docente | Nuevas | Total |
 |---|---|---|---|
 | Unit | 10 clases | 5 clases, 50 pruebas | 15 clases |
-| Feature | 5 clases | 3 clases, 34 pruebas | 8 clases |
+| Feature | 5 clases | 3 clases, 35 pruebas | 8 clases |
 | Integration | 5 clases | 7 clases, 50 pruebas | 12 clases |
 
 ## 4. Pruebas de los requisitos del examen
@@ -110,23 +109,20 @@ desde el celular solo se llega escribiendo la URL. **Arreglo** (rol Front), desp
 <a href="{{ route('traslados.create') }}" @class(['activo' => request()->routeIs('traslados.*')])>Traslados</a>
 ```
 
-### 5.6 Error: Cancelar y Cerrar llevan a una pantalla prohibida para ALMACEN. SIGUE ABIERTO
+### 5.6 Error: Cancelar y Cerrar llevan a una pantalla prohibida para ALMACEN. ABIERTO
 
-En `movimientos/create.blade.php` y `traslados/create.blade.php`, si la pantalla se abre directamente (desde el menú o escribiendo la URL),
-el usuario ALMACEN recibe 403 al pulsar Cancelar o Cerrar. La versión actual sigue fallando:
+En `movimientos/create.blade.php` y `traslados/create.blade.php` el botón vuelve a `url()->previous()`. Eso falla en dos casos, comprobados en el servidor:
 
-```php
-$urlCancelar = url()->previous() !== url()->current() ? url()->previous() : (auth()->user()?->rutaInicio() ?? url('/'));
-```
+1. **Sin página anterior:** Laravel devuelve `/` (estado, solo ADMIN). El usuario ALMACEN recibe 403.
+2. **Después de un 403:** si ALMACEN abrió un enlace viejo a `/cuentas` (403) y luego la pantalla desde el menú, el botón vuelve a `/cuentas` y otra vez recibe 403.
 
-Sin página anterior, `url()->previous()` no devuelve vacío: devuelve `/` (el estado, solo ADMIN), que es distinto de la URL actual.
-**Arreglo** (rol Front), en ambos archivos:
+`url()->previous(auth()->user()->rutaInicio())`, propuesto antes, solo arregla el caso 1. **Arreglo** (rol Front), en ambos archivos:
 
 ```php
-$urlCancelar = url()->previous(auth()->user()->rutaInicio());   // traslados: $urlCerrar
+$urlCancelar = auth()->user()->rutaInicio();   // traslados: $urlCerrar
 ```
 
-Se probó: con ese cambio la prueba pasa.
+El botón lleva siempre a la pantalla inicial del rol (ALMACEN: `/almacen/nuevo`; ADMIN: `/cuentas`). Se probó: pasan las 10 pruebas de `PantallasAlmacenTest`.
 
 ### 5.7 Riesgo (CORREGIDO): `migrate --seed` creaba el usuario de prueba en la base del cliente
 
@@ -136,7 +132,7 @@ Se probó: con ese cambio la prueba pasa.
 **Corrección aplicada (rol BD):** `DatabaseSeeder::run()` quedó vacío, con un comentario que indica que el usuario de prueba
 se crea solo en la copia de pruebas con `php artisan db:seed --class=UsuarioAlmacenSeeder`. Con `--seed` ya no se crea ningún usuario.
 
-### 5.8 Error: la pantalla de entradas/salidas no puede registrar (requisito b). ABIERTO
+### 5.8 Error: la pantalla de entradas/salidas no puede registrar (requisito b). CORREGIDO (#15)
 
 - `MovimientoController::create` arma los tipos como una lista sin `clave`: `[{cuenta, detalle, naturaleza}]`.
 - La vista usa `$t['clave'] ?? $clave`, y `$clave` es la posición en la lista. El combo queda `<option value="0" data-cuenta="593109">Merma</option>`.
