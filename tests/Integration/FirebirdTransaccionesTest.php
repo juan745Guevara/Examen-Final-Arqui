@@ -36,9 +36,14 @@ class FirebirdTransaccionesTest extends TestCase
 
     protected function tearDown(): void
     {
+        // Si la copia de pruebas no existe, setUp() omitió la prueba y no hay nada que limpiar.
         if ($this->usaBaseDePruebas()) {
-            DB::connection('firebird')->delete('DELETE FROM REGISTRO WHERE DETALLE = ?', [self::MARCA]);
-            DB::purge('firebird_observador');
+            try {
+                DB::connection('firebird')->delete('DELETE FROM REGISTRO WHERE DETALLE = ?', [self::MARCA]);
+                DB::purge('firebird_observador');
+            } catch (Throwable) {
+                // sin conexión: nada que limpiar
+            }
         }
 
         parent::tearDown();

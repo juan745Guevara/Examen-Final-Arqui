@@ -38,10 +38,16 @@ return [
     /*
     | Entradas y salidas (POST /movimientos, formato de docs/legacy/salidas.xlsx).
     | Tipos del combo "Detalle Mov.": clave => etiqueta (inicio de DETALLE) y cuenta contrapartida (CUENTAS.LINK).
-    | Para agregar un tipo basta con sumar una entrada aquí (por ejemplo, otra cuenta hija de 5931).
+    | Cada tipo sirve para entrada y para salida (la vista elige el sentido). Todas las cuentas existen en CUENTAS
+    | (hijas de 5931 Gastos Empresa, salvo 5932 Utilidades Empresa, que usa el legacy para sobrantes y faltantes).
+    | Para agregar un tipo basta con sumar una entrada aquí.
     */
     'movimientos' => [
-        'merma' => ['etiqueta' => 'Merma', 'cuenta' => '593109'], // 593109 Mermas (hija de 5931 Gastos Empresa)
+        'merma' => ['etiqueta' => 'Merma', 'cuenta' => '593109'],          // 593109 Mermas
+        'descuento' => ['etiqueta' => 'Descuento', 'cuenta' => '593108'],  // 593108 Descuentos Productos
+        'insumos' => ['etiqueta' => 'Insumos', 'cuenta' => '593112'],      // 593112 Insumos para Preparacion
+        'otros' => ['etiqueta' => 'Otros gastos', 'cuenta' => '593101'],   // 593101 Otros Gastos
+        'sobrante' => ['etiqueta' => 'Sobrantes', 'cuenta' => '5932'],     // 5932 Utilidades Empresa (como el legacy)
     ],
 
     /*
