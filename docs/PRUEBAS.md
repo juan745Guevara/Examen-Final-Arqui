@@ -1,6 +1,6 @@
 # Pruebas – SisInventarios (Market Campo Verde)
 
-Responsable: rol 4, Pruebas. Rama actual: `feature/pruebas-estado-final`.
+Responsable: rol 4, Pruebas. Rama actual: `feature/docs-actualizacion`.
 
 ## 1. Base de datos de pruebas
 
@@ -35,7 +35,7 @@ php artisan test --filter Traslado        # un grupo
 
 ## 3. Estado actual
 
-**262 pruebas PHP: todas en verde** (17-12-2026, sobre main `94999ae`). **Prueba en navegador (E2E): 6 de 6 pasos OK.** Ver sección 6.
+**262 pruebas PHP: todas en verde** (17-12-2026, sobre main `d3f779e`). **Prueba en navegador (E2E): 6 de 6 pasos OK.** Ver sección 6.
 
 No queda ningún error abierto. Corregidos en main: 5.1 (PRODUCTO NULL), 5.5 (menú), 5.6 (Cancelar/Cerrar, #20), 5.7 (seeder) y 5.8 (combo Detalle Mov.).
 
@@ -101,6 +101,7 @@ bloque de CANTIDAD de `RECALCULO_R_ACTUALIZAR`, que suma MONTO en vez de CANTIDA
 ### 5.4 Datos: no hay usuarios ALMACEN (resuelto en parte)
 
 FBUSERSV4 tiene 1 usuario ADMIN y 6 VENDEDOR. `database/seeders/UsuarioAlmacenSeeder.php` crea `ALMACEN.PRUEBA` (clave `Bodega2025`) para probar el rol.
+El seeder es solo para la copia de pruebas. Para el cliente, los usuarios reales con `CATEGORIA = 'ALMACEN'` se crean desde el sistema anterior, porque el web no crea usuarios. Con eso no hace falta ningún cambio en el código.
 
 ### 5.5 Error: el menú no lleva a Entradas/Salidas ni a Traslados (requisitos b y c). CORREGIDO
 
