@@ -128,11 +128,13 @@ $urlCancelar = url()->previous(auth()->user()->rutaInicio());   // traslados: $u
 
 Se probó: con ese cambio la prueba pasa.
 
-### 5.7 Riesgo: `migrate --seed` crea el usuario de prueba en la base del cliente
+### 5.7 Riesgo (CORREGIDO): `migrate --seed` creaba el usuario de prueba en la base del cliente
 
-`DatabaseSeeder` llama a `UsuarioAlmacenSeeder`, aunque el propio seeder dice "nunca en la del cliente".
-`php artisan migrate --seed` sobre STORE.FDB real crearía `ALMACEN.PRUEBA` con una clave conocida.
-Recomendación (rol BD): quitarlo de `DatabaseSeeder` y ejecutarlo solo con `php artisan db:seed --class=UsuarioAlmacenSeeder` en la copia.
+`DatabaseSeeder` llamaba a `UsuarioAlmacenSeeder`, aunque el propio seeder dice "nunca en la del cliente":
+`php artisan migrate --seed` sobre STORE.FDB real habría creado `ALMACEN.PRUEBA` con una clave conocida.
+
+**Corrección aplicada (rol BD):** `DatabaseSeeder::run()` quedó vacío, con un comentario que indica que el usuario de prueba
+se crea solo en la copia de pruebas con `php artisan db:seed --class=UsuarioAlmacenSeeder`. Con `--seed` ya no se crea ningún usuario.
 
 ### 5.8 Error: la pantalla de entradas/salidas no puede registrar (requisito b). ABIERTO
 
