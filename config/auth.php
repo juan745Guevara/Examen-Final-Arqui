@@ -60,9 +60,10 @@ return [
     */
 
     'providers' => [
+        // Login con los usuarios del sistema anterior (FBUSERSV4) y su cifrado propio, no bcrypt.
+        // Ver App\Auth\LegacyUserProvider y App\Support\CifradoLegacy.
         'users' => [
-            'driver' => 'eloquent',
-            'model' => env('AUTH_MODEL', App\Models\User::class),
+            'driver' => 'legacy',
         ],
 
         // 'users' => [
