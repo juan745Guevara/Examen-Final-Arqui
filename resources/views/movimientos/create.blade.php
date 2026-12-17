@@ -39,7 +39,7 @@
 
     $tipoInicial = in_array($tipo ?? null, ['salida', 'entrada'], true) ? $tipo : 'salida';
     $urlRegistrar = $ruta('movimientos.store') ? route('movimientos.store') : url('/movimientos');
-    $urlCancelar = url()->previous(auth()->user()?->rutaInicio() ?? route('login'));
+    $urlCancelar = auth()->user()->rutaInicio();
 @endphp
 
 @section('contenido')
