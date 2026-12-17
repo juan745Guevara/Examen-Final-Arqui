@@ -1,6 +1,6 @@
 # Pruebas – SisInventarios (Market Campo Verde)
 
-Responsable: rol 4, Pruebas. Rama actual: `feature/pruebas-409-navegador`.
+Responsable: rol 4, Pruebas. Rama actual: `feature/pruebas-estado-final`.
 
 ## 1. Base de datos de pruebas
 
@@ -35,15 +35,9 @@ php artisan test --filter Traslado        # un grupo
 
 ## 3. Estado actual
 
-**262 pruebas PHP: 261 en verde y 1 en rojo** (17-12-2026, sobre main `3174219`). La prueba en rojo es el caso que queda abierto de 5.6 (rol Front):
+**262 pruebas PHP: todas en verde** (17-12-2026, sobre main `94999ae`). **Prueba en navegador (E2E): 6 de 6 pasos OK.** Ver sección 6.
 
-| Prueba en rojo | Caso |
-|---|---|
-| `PantallasAlmacenTest::test_cerrar_y_cancelar_no_vuelven_a_una_pagina_que_dio_403` | El usuario pasó antes por una página prohibida (p. ej. `/cuentas`): el botón vuelve ahí y da 403 |
-
-Ya corregidos en main: 5.1 (PRODUCTO NULL), 5.5 (menú), 5.7 (seeder), 5.8 (combo Detalle Mov.) y el caso 1 de 5.6 (pantalla sin página anterior).
-
-**Prueba en navegador (E2E): 5 de 6 pasos OK.** El paso que falla es el mismo caso de 5.6, visto en Chrome. Ver sección 6.
+No queda ningún error abierto. Corregidos en main: 5.1 (PRODUCTO NULL), 5.5 (menú), 5.6 (Cancelar/Cerrar, #20), 5.7 (seeder) y 5.8 (combo Detalle Mov.).
 
 | Suite | Del docente | Nuevas | Total |
 |---|---|---|---|
@@ -118,14 +112,14 @@ desde el celular solo se llega escribiendo la URL. **Arreglo** (rol Front), desp
 <a href="{{ route('traslados.create') }}" @class(['activo' => request()->routeIs('traslados.*')])>Traslados</a>
 ```
 
-### 5.6 Error: Cancelar y Cerrar llevan a una pantalla prohibida para ALMACEN. ABIERTO (caso 2)
+### 5.6 Error: Cancelar y Cerrar llevan a una pantalla prohibida para ALMACEN. CORREGIDO (#20)
 
 En `movimientos/create.blade.php` y `traslados/create.blade.php` el botón vuelve a `url()->previous()`. Eso falla en dos casos, comprobados en el servidor:
 
 1. **Sin página anterior:** Laravel devuelve `/` (estado, solo ADMIN). El usuario ALMACEN recibe 403.
 2. **Después de un 403:** si ALMACEN abrió un enlace viejo a `/cuentas` (403) y luego la pantalla desde el menú, el botón vuelve a `/cuentas` y otra vez recibe 403.
 
-En main (#18) quedó `url()->previous(auth()->user()?->rutaInicio() ?? route('login'))`: arregla el caso 1, pero el caso 2 sigue fallando (prueba PHP en rojo y paso 5 del E2E). **Arreglo** (rol Front), en ambos archivos:
+En #18 quedó `url()->previous(auth()->user()?->rutaInicio() ?? route('login'))`, que solo arreglaba el caso 1. En #20 Lourdes aplicó el arreglo completo, en ambos archivos:
 
 ```php
 $urlCancelar = auth()->user()->rutaInicio();   // traslados: $urlCerrar
@@ -181,7 +175,7 @@ python tests/E2E/flujo_almacen.py --url http://127.0.0.1:8001    # en otra termi
 
 El servidor se levanta desde `public/` porque el router de Laravel busca `index.php` en el directorio actual. Las capturas quedan en `storage/logs/e2e/` (no se suben).
 
-Resultado del 17-12-2026:
+Resultado del 17-12-2026, sobre main `94999ae` (copia E2E restaurada de nuevo):
 
 | Paso | Resultado |
 |---|---|
@@ -189,7 +183,7 @@ Resultado del 17-12-2026:
 | 2. Menú de ALMACEN | OK: Entradas/Salidas, Traslados y Ajuste de stock; sin Cuentas, Registro ni Estado |
 | 3. Salida por Merma con el buscador `ajinomen;gallina` | OK, DUAL 628087 |
 | 4. Traslado 2080100000053 → 2080100000054 | OK, DUAL 628090 |
-| 5. Cerrar/Cancelar después de un 403 | **FALLA**: `#tras-cerrar` vuelve a `/cuentas` (403). Es 5.6, caso 2 |
+| 5. Cerrar/Cancelar después de un 403 | OK: vuelven a `/almacen/nuevo` (antes de #20 volvían a `/cuentas` y daban 403) |
 | 6. Consola sin errores de JavaScript | OK |
 
 Comprobado en la copia E2E con isql: la salida tiene 2 líneas (TIPO_SESION 3, cuentas 593109 y 2080100000053) y el traslado 3 líneas (TIPO_SESION 30). En ambas operaciones la suma de MONTO por DUAL es 0. El generador `GENNROREG` de la base real siguió en 628086, así que la base real no se tocó.
