@@ -6,6 +6,7 @@ use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\CuentaController;
 use App\Http\Controllers\EstadoController;
 use App\Http\Controllers\MovimientoController;
+use App\Http\Controllers\ProductoController;
 use App\Http\Controllers\RegistroController;
 use App\Http\Controllers\TrasladoController;
 use Illuminate\Support\Facades\Route;
@@ -49,5 +50,9 @@ Route::middleware('auth')->group(function () {
 
         // Traslados entre almacenes (formTraslados): API JSON para la vista.
         Route::post('/traslados', [TrasladoController::class, 'store'])->name('traslados.store');
+
+        // Buscador modal (Buscador.jpg): almacenes y productos con términos separados por ';'.
+        Route::get('/almacenes', [ProductoController::class, 'almacenes'])->name('almacenes.index');
+        Route::get('/productos/buscar', [ProductoController::class, 'buscar'])->name('productos.buscar');
     });
 });
