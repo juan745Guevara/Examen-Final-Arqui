@@ -8,6 +8,9 @@ return [
     // Cuenta contrapartida de salidas y sobrantes (CUENTAS.LINK 5932 = "Utilidades Empresa").
     'cuenta_contrapartida' => env('INVENTARIO_CUENTA_CONTRAPARTIDA', '5932'),
 
+    // Cuenta raíz de almacenes/sucursales: sus hijas son los almacenes (20801 Market Campo Verde).
+    'cuenta_almacenes' => env('INVENTARIO_CUENTA_ALMACENES', '208'),
+
     // Generador de NOREG (y de DUAL) de REGISTRO.
     'generador' => 'GENNROREG',
 
