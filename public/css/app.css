@@ -138,3 +138,60 @@ td.num, th.num { text-align: right; white-space: nowrap; font-variant-numeric: t
     .modal-acciones .boton { min-width: 0; }
     .modal-buscador .tabla-tarjetas td.principal { white-space: normal; }
 }
+
+/* Utilidades */
+.oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.panel.aviso { border-color: var(--aviso); color: var(--aviso); margin-bottom: 1rem; }
+
+/* Entradas y salidas (movimientos/create.blade.php) */
+.movimientos .panel.mov-cabecera, .movimientos .panel.mov-item { margin-bottom: 1rem; }
+.movimientos .filtros { margin-bottom: .75rem; }
+.movimientos .filtros:last-child { margin-bottom: 0; }
+.mov-tipo { margin-bottom: .75rem; }
+.mov-tipo label { font-weight: 600; min-height: 2.25rem; }
+.mov-tipo input { width: 1.15rem; height: 1.15rem; accent-color: var(--primario); }
+.movimientos .filtros label.mov-ancho { flex: 3 1 16rem; }
+.movimientos .filtros label.mov-angosto { flex: 1 1 8rem; }
+.mov-producto { display: flex; gap: .5rem; }
+.mov-producto input { flex: 1; min-width: 0; }
+.mov-info { margin: 0; font-size: .85rem; }
+.mov-botones-item { margin-top: .75rem; }
+.movimientos .boton { min-width: 6.5rem; text-align: center; }
+.movimientos .boton:disabled { opacity: .5; cursor: not-allowed; }
+.mov-lista { margin-bottom: 1rem; }
+.mov-lista tbody tr { cursor: pointer; }
+.mov-lista tbody tr:hover { background: var(--fondo); }
+.mov-lista tbody tr:focus-visible { outline: 2px solid var(--primario); outline-offset: -2px; }
+.mov-lista tbody tr.seleccionada { background: color-mix(in srgb, var(--primario) 16%, transparent); }
+.mov-lista td.mov-col-codigo { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mov-lista td.mov-subtotal { font-weight: 600; }
+.mov-lista td:last-child { width: 2.5rem; padding-block: .25rem; }
+.mov-pie { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; }
+.mov-total { display: flex; align-items: baseline; gap: .75rem; }
+.mov-total strong { font-size: 1.35rem; font-variant-numeric: tabular-nums; }
+.mov-acciones { margin-top: 0; }
+.es-entrada #mov-titulo { color: var(--ok); }
+
+/* Tablet y celular: botones grandes. */
+@media (max-width: 900px) {
+    .movimientos .boton { min-height: 3rem; font-size: 1rem; }
+    .movimientos .filtros input, .movimientos .filtros select { min-height: 3rem; font-size: 16px; } /* 16px evita el zoom de iOS */
+}
+
+/* Celular: la lista en tarjetas y el total con los botones fijos al pie. */
+@media (max-width: 640px) {
+    .movimientos .panel.mov-cabecera, .movimientos .panel.mov-item { padding: .75rem; }
+    .mov-botones-item { display: grid; grid-template-columns: 2fr 1fr; }
+    .mov-lista .tabla-tarjetas tr { display: flex; flex-direction: column; position: relative; padding-right: 2.75rem; }
+    .mov-lista .tabla-tarjetas td.mov-col-producto { order: -1; }
+    .mov-lista .tabla-tarjetas td.mov-col-mov { text-align: right; }
+    .mov-lista .tabla-tarjetas td:last-child { position: absolute; top: .35rem; right: .25rem; width: auto; padding: 0; }
+    .mov-lista .tabla-tarjetas td:last-child::before { content: none; }
+    .mov-lista .quitar { font-size: 1.15rem; min-width: 2.75rem; min-height: 2.75rem; }
+    .mov-pie { position: sticky; bottom: 0; z-index: 5; background: var(--panel); border-top: 1px solid var(--borde);
+        margin: 0 -1rem; padding: .6rem 1rem calc(.6rem + env(safe-area-inset-bottom)); box-shadow: 0 -6px 16px rgb(0 0 0 / .08); }
+    .mov-total { width: 100%; justify-content: space-between; }
+    .mov-acciones { width: 100%; display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: .4rem; }
+    .mov-acciones .boton { min-width: 0; padding-inline: .25rem; font-size: .95rem; white-space: nowrap;
+        display: flex; align-items: center; justify-content: center; }
+}
