@@ -18,7 +18,7 @@
     $almacenInicial = (string) ($almacen ?? config('inventario.ajuste.cuenta_stock', '20801'));
     $ruta = fn ($n) => \Illuminate\Support\Facades\Route::has($n);
     $urlTrasladar = $ruta('traslados.store') ? route('traslados.store') : url('/traslados');
-    $urlCerrar = url()->previous() !== url()->current() ? url()->previous() : (auth()->user()?->rutaInicio() ?? url('/'));
+    $urlCerrar = url()->previous(auth()->user()?->rutaInicio() ?? route('login'));
     // Enlace "Ver registro" solo para quien puede abrir REGISTRO (ADMIN).
     $urlRegistro = $ruta('registros.show') && auth()->user()?->tieneRol('admin') ? route('registros.show', 999999999) : '';
 @endphp
