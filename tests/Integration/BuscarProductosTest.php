@@ -60,7 +60,8 @@ class BuscarProductosTest extends EscrituraTestCase
     {
         $fila = $this->buscar('ajinomen;gallina')->json()[0];
 
-        $this->assertSame(['NOREG', 'LINK', 'PRODUCTO', 'DETALLE', 'PV', 'CANTIDAD', 'UNIDAD', 'PC'], array_keys($fila));
+        $this->assertSame(['NOREG', 'LINK', 'PRODUCTO', 'DETALLE', 'PU', 'PV', 'CANTIDAD', 'UNIDAD', 'PC'], array_keys($fila));
+        $this->assertEquals(4.5, $fila['PU'], 'PU del buscador = CUENTAS.PU, como en Buscador.jpg.');
     }
 
     public function test_solo_devuelve_productos_del_almacen_elegido_y_maximo_50(): void

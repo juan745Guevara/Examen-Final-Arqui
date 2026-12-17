@@ -20,7 +20,8 @@ class ProductoController extends Controller
     /**
      * GET /productos/buscar?almacen=20801&q=ajinomen;Gallina
      *
-     * 200 [{NOREG, LINK, PRODUCTO, DETALLE, PV, CANTIDAD, UNIDAD, PC}, …] (máx. 50, por DETALLE).
+     * 200 [{NOREG, LINK, PRODUCTO, DETALLE, PU, PV, CANTIDAD, UNIDAD, PC}, …] (máx. 50, por DETALLE).
+     * PU = precio de venta (columna PU del buscador legacy); PC = costo, que es el que usan los registros.
      * NOREG es el que se envía como "producto" a POST /movimientos y como origen/destino a POST /traslados.
      */
     public function buscar(Request $request, BuscarProductos $buscador): JsonResponse

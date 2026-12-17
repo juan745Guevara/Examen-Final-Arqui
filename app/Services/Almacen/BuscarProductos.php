@@ -42,7 +42,7 @@ class BuscarProductos
     }
 
     /**
-     * @return Collection<int, array{NOREG: int, LINK: string, PRODUCTO: string, DETALLE: string, PV: float, CANTIDAD: float, UNIDAD: string, PC: float}>
+     * @return Collection<int, array{NOREG: int, LINK: string, PRODUCTO: string, DETALLE: string, PU: float, PV: float, CANTIDAD: float, UNIDAD: string, PC: float}>
      */
     public function buscar(string $almacen, string $texto): Collection
     {
@@ -53,7 +53,7 @@ class BuscarProductos
         }
 
         return Cuenta::query()
-            ->select(['NOREG', 'LINK', 'PRODUCTO', 'DETALLE', 'PV', 'CANTIDAD', 'UNIDAD', 'PC'])
+            ->select(['NOREG', 'LINK', 'PRODUCTO', 'DETALLE', 'PU', 'PV', 'CANTIDAD', 'UNIDAD', 'PC'])
             ->where('ULINK', $almacen)
             ->where('ESPRODUCTO', Cuenta::TIPO_PRODUCTO)
             ->where(function (Builder $q) use ($terminos) {
@@ -72,6 +72,7 @@ class BuscarProductos
                 'LINK' => trim((string) $c->LINK),
                 'PRODUCTO' => trim((string) $c->PRODUCTO),
                 'DETALLE' => trim((string) $c->DETALLE),
+                'PU' => (float) $c->PU, // precio de venta: columna PU del buscador legacy (Buscador.jpg)
                 'PV' => (float) $c->PV,
                 'CANTIDAD' => (float) $c->CANTIDAD,
                 'UNIDAD' => trim((string) $c->UNIDAD),
