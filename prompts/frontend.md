@@ -27,6 +27,7 @@ Tarea: Crear resources/views/traslados/create.blade.php: bloque ORIGEN (almacén
 Restricciones: Solo vistas, CSS y JS; no tocar app/ ni routes/. Responsivo (en celular los bloques uno debajo del otro). Reutilizar app.css y el mismo estilo de movimientos. No hagas commits. Deja las otras tareas pendientes.
 Resultado: Pantalla de traslados lista para conectarse al backend.
 
+## Prompt 4 – Conexión con rutas del backend y menú responsivo (08:55)
 Siguiente etapa. No hagas commits.
 Rol: Desarrollador frontend experto en Laravel 12 Blade y JS.
 Contexto: Se integró el backend de Juan (revisa routes/web.php). No existe productos.buscar pero sí almacen.buscar (GET /almacen/productos); existe GET movimientos.tipos (JSON) y POST movimientos.store. El layout ya muestra el menú por rol con auth()->user()->tieneRol('admin').
