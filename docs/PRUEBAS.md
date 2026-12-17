@@ -35,13 +35,20 @@ php artisan test --filter Traslado        # un grupo
 
 ## 3. Estado actual
 
-**221 pruebas: 219 en verde y 2 en rojo** (1 498 aserciones, 57 s). Las 2 en rojo muestran un error real del traslado (ver sección 5).
+**248 pruebas: 244 en verde y 4 en rojo** (1 646 aserciones, 57 s). Las 4 en rojo muestran errores reales del código (ver sección 5):
 
-| Suite | Antes | Nuevas | Total |
+| Prueba en rojo | Error | Responsable |
+|---|---|---|
+| `LineasTrasladoTest::test_producto_es_null_como_en_el_legacy` | 5.1 | Laravel |
+| `TrasladoEscrituraTest::test_el_traslado_grabado_es_igual_a_traslados_xlsx` | 5.1 | Laravel |
+| `PantallasAlmacenTest::test_el_menu_lleva_a_entradas_salidas_y_traslados` | 5.5 | Front |
+| `PantallasAlmacenTest::test_cerrar_y_cancelar_no_llevan_a_una_pantalla_prohibida_para_almacen` | 5.6 | Front |
+
+| Suite | Del docente | Nuevas | Total |
 |---|---|---|---|
 | Unit | 10 clases | 5 clases, 50 pruebas | 15 clases |
-| Feature | 5 clases | 2 clases, 22 pruebas | 7 clases |
-| Integration | 5 clases | 4 clases, 32 pruebas | 9 clases |
+| Feature | 5 clases | 3 clases, 33 pruebas | 8 clases |
+| Integration | 5 clases | 7 clases, 48 pruebas | 12 clases |
 
 ## 4. Pruebas de los requisitos del examen
 
@@ -57,7 +64,11 @@ php artisan test --filter Traslado        # un grupo
 | c, d | `tests/Integration/TrasladoEscrituraTest.php` | Integration | Traslado 2080100000053 → 2080100000054 comparado **columna por columna con `traslados.xlsx`**; stock de origen y destino; sin stock o producto inválido no graba nada |
 | b, c | `tests/Unit/BuscarProductosTerminosTest.php` | Unit | Términos separados por `;`, sin vacíos ni repetidos, máximo 10 |
 | b, c | `tests/Integration/BuscarProductosTest.php` | Integration | Almacén 20801; `ajinomen;gallina` exige ambos términos; código de barras; solo productos del almacén; máximo 50; almacén inexistente da 422 |
-| b, c | `tests/Feature/MovimientosTrasladosValidacionTest.php` | Feature | Validación de POST /movimientos, POST /traslados y GET /productos/buscar (422 antes de tocar la base) |
+| b, c | `tests/Feature/MovimientosTrasladosValidacionTest.php` | Feature | Validación de POST /movimientos, POST /traslados y GET /productos/buscar (422 antes de tocar la base); producto por LINK o NOREG; formato que envía la vista (`tipo`, `movimiento`, `detalle`) |
+| b, c | `tests/Feature/PantallasAlmacenTest.php` | Feature | `/movimientos/nuevo` y `/traslados/nuevo`: responsivas, con los campos de `formSalidas.jpg` y `formTraslados.jpg`, buscador con almacén; ALMACEN y ADMIN entran, VENDEDOR no; el menú lleva a ambas; Cerrar/Cancelar no llevan a una pantalla prohibida |
+| b, c | `tests/Integration/ProductoAlmacenTest.php` | Integration | Texto = LINK y entero = NOREG, sin ambigüedad; rechaza 593109 y 3707 (ESPRODUCTO = 1 pero no son de un almacén), el almacén mismo e identificadores imposibles; filtro por almacén |
+| b, c, d | `tests/Integration/VistasAlmacenEscrituraTest.php` | Integration | Lo que envían `movimientos.js` y `traslados.js` graba **lo mismo que la API**; TURNO 0 y costo de CUENTAS aunque la vista envíe turno y pu; traslado por LINK con almacenes; producto de otro almacén o el mismo producto por LINK y NOREG no graban nada |
+| a | `tests/Integration/UsuarioAlmacenSeederTest.php` | Integration | El seeder crea ALMACEN.PRUEBA con la clave cifrada legacy (no bcrypt, cabe en VARCHAR(18)); no se duplica; ese usuario entra y solo ve lo de almacén |
 
 Archivos de apoyo: `tests/Unit/ComparaConExcel.php`, `tests/Integration/ExcelLegacy.php` (lee los `.xlsx` de `docs/legacy/`) y `tests/Integration/EscrituraTestCase.php` (transacción que se revierte).
 
@@ -84,7 +95,33 @@ En la copia, `CUENTAS.CANTIDAD` de la cuenta 593109 (Mermas) dice 2, pero `SUM(R
 Al grabar una salida el trigger `RECALCULO_R_INSERTAR` la recalcula a 281. No es un error del web; probablemente viene del
 bloque de CANTIDAD de `RECALCULO_R_ACTUALIZAR`, que suma MONTO en vez de CANTIDAD (ver `docs/ANALISIS_CLASE_EXAMEN.md`).
 
-### 5.4 Datos: no hay usuarios ALMACEN
+### 5.4 Datos: no hay usuarios ALMACEN (resuelto en parte)
 
-FBUSERSV4 tiene 1 usuario ADMIN y 6 VENDEDOR. Ningún usuario real puede entrar con rol ALMACEN hasta que exista uno con esa CATEGORIA,
-o se agregue su categoría en `ROLES_ALMACEN` (`config/inventario.php`). Las pruebas usan usuarios temporales.
+FBUSERSV4 tiene 1 usuario ADMIN y 6 VENDEDOR. `database/seeders/UsuarioAlmacenSeeder.php` crea `ALMACEN.PRUEBA` (clave `Bodega2025`) para probar el rol.
+
+### 5.5 Error: el menú no lleva a Entradas/Salidas ni a Traslados (requisitos b y c)
+
+`resources/views/layouts/app.blade.php` muestra Almacén y Ajuste de stock, pero no `/movimientos/nuevo` ni `/traslados/nuevo`:
+desde el celular solo se llega escribiendo la URL. **Arreglo** (rol Front), después del enlace de Ajuste de stock:
+
+```blade
+<a href="{{ route('movimientos.create') }}" @class(['activo' => request()->routeIs('movimientos.*')])>Entradas/Salidas</a>
+<a href="{{ route('traslados.create') }}" @class(['activo' => request()->routeIs('traslados.*')])>Traslados</a>
+```
+
+### 5.6 Error: Cancelar y Cerrar llevan a una pantalla prohibida para ALMACEN
+
+En `movimientos/create.blade.php` y `traslados/create.blade.php`, si la pantalla se abre directamente, `url()->previous()` devuelve `/`
+(el estado, solo ADMIN) y el usuario ALMACEN recibe 403 al pulsar Cancelar o Cerrar. **Arreglo** (rol Front), en ambos archivos:
+
+```php
+$urlCancelar = url()->previous(auth()->user()->rutaInicio());   // traslados: $urlCerrar
+```
+
+Ambos arreglos (5.5 y 5.6) se probaron: con ellos pasan las 8 pruebas de `PantallasAlmacenTest`.
+
+### 5.7 Riesgo: `migrate --seed` crea el usuario de prueba en la base del cliente
+
+`DatabaseSeeder` llama a `UsuarioAlmacenSeeder`, aunque el propio seeder dice "nunca en la del cliente".
+`php artisan migrate --seed` sobre STORE.FDB real crearía `ALMACEN.PRUEBA` con una clave conocida.
+Recomendación (rol BD): quitarlo de `DatabaseSeeder` y ejecutarlo solo con `php artisan db:seed --class=UsuarioAlmacenSeeder` en la copia.

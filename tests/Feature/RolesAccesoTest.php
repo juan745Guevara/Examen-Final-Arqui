@@ -29,6 +29,8 @@ class RolesAccesoTest extends TestCase
         ['GET', '/ajuste-stock'],
         ['GET', '/ajuste-stock/productos?q=x'],
         ['POST', '/ajuste-stock'],
+        ['GET', '/movimientos/nuevo'],
+        ['GET', '/traslados/nuevo'],
         ['GET', '/movimientos/tipos'],
         ['POST', '/movimientos'],
         ['POST', '/traslados'],
