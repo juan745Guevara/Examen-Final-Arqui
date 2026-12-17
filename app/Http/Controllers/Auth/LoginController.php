@@ -12,7 +12,8 @@ use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 /**
- * Login con el sistema de autenticación propio de Laravel (guard "web", sesión).
+ * Login con el usuario y la clave del sistema anterior (FBUSERSV4, cifrado de cifrado.pas).
+ * Guard "web" de Laravel con el provider App\Auth\LegacyUserProvider.
  */
 class LoginController extends Controller
 {
@@ -43,7 +44,8 @@ class LoginController extends Controller
             ]);
         }
 
-        if (! Auth::attempt(['username' => $usuario, 'password' => $datos['password']], $request->boolean('recordar'))) {
+        // Sin "recordar sesión": FBUSERSV4 no tiene dónde guardar el token.
+        if (! Auth::attempt(['username' => $usuario, 'password' => $datos['password']])) {
             RateLimiter::hit($llave);
 
             throw ValidationException::withMessages([
@@ -51,10 +53,19 @@ class LoginController extends Controller
             ]);
         }
 
+        // Una CATEGORIA sin rol web (ni ADMIN ni ALMACEN) no puede ingresar.
+        if (Auth::user()->rol === null) {
+            Auth::logout();
+
+            throw ValidationException::withMessages([
+                'username' => 'Tu usuario no tiene acceso al sistema web.',
+            ]);
+        }
+
         RateLimiter::clear($llave);
         $request->session()->regenerate();
 
-        return redirect()->intended(route('cuentas.index'));
+        return redirect()->intended(Auth::user()->rutaInicio());
     }
 
     public function destroy(Request $request): RedirectResponse

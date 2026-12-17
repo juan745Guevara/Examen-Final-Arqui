@@ -11,7 +11,18 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware) {
-        //
+        $middleware->alias(['rol' => \App\Http\Middleware\VerificarRol::class]);
+
+        // El rol se verifica antes de resolver {cuenta}/{registro}: sin permiso, ni se consulta la base.
+        $middleware->prependToPriorityList(
+            before: \Illuminate\Routing\Middleware\SubstituteBindings::class,
+            prepend: \App\Http\Middleware\VerificarRol::class,
+        );
+
+        // Con sesión iniciada, /login lleva a la pantalla inicial de su rol.
+        $middleware->redirectUsersTo(fn ($request) => method_exists($request->user(), 'rutaInicio')
+            ? $request->user()->rutaInicio()
+            : '/');
     })
     ->withExceptions(function (Exceptions $exceptions) {
         //

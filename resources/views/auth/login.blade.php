@@ -27,10 +27,6 @@
             <input type="password" name="password" required autocomplete="current-password">
         </label>
 
-        <label class="recordar">
-            <input type="checkbox" name="recordar" value="1" @checked(old('recordar'))> Mantener la sesión iniciada
-        </label>
-
         <button class="boton" type="submit">Ingresar</button>
     </form>
 </main>

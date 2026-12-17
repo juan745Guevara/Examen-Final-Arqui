@@ -2,7 +2,7 @@
 
 namespace Tests;
 
-use App\Models\User;
+use App\Models\UsuarioLegacy;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 use Illuminate\Support\Facades\DB;
 
@@ -29,10 +29,15 @@ abstract class TestCase extends BaseTestCase
         DB::purge('firebird');
 
         if ($this->autenticar) {
-            // Usuario en memoria: no requiere la tabla users.
-            $usuario = (new User)->forceFill(['id' => 0, 'username' => self::USUARIO_PRUEBAS, 'name' => 'Pruebas']);
-            $this->actingAs($usuario);
+            // Usuario ADMIN en memoria: no consulta FBUSERSV4.
+            $this->actingAs(self::usuario(self::USUARIO_PRUEBAS, 'ADMIN'));
         }
+    }
+
+    /** Usuario de FBUSERSV4 en memoria (no se graba). */
+    protected static function usuario(string $nick, ?string $categoria): UsuarioLegacy
+    {
+        return (new UsuarioLegacy)->forceFill(['NICK' => $nick, 'CATEGORIA' => $categoria, 'NOMBRE' => 'Pruebas']);
     }
 
     /** true solo si la conexión apunta a una copia de pruebas. */

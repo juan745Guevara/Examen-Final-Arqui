@@ -2,45 +2,62 @@
 
 namespace App\Http\Controllers;
 
-use App\Services\Almacen\LineasMovimiento;
 use App\Services\Almacen\RegistrarTraslado;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 
 /**
- * Traslado de productos entre almacenes (requisito c). Solo JSON: la vista es del frontend.
+ * API de traslados entre almacenes (requisito c) para la vista de formTraslados.
+ * Responde JSON: la vista la arma el frontend (Blade + JS) consumiendo este endpoint.
  */
 class TrasladoController extends Controller
 {
-    public function store(Request $request, RegistrarTraslado $trasladar): JsonResponse
+    /**
+     * POST /traslados
+     *
+     * {
+     *   "origen": 1363,              (CUENTAS.NOREG del producto que sale)
+     *   "destino": 1364,             (CUENTAS.NOREG del producto que entra)
+     *   "cantidad_origen": 2,
+     *   "cantidad_destino": 2,
+     *   "fecha": "2026-12-16"        (opcional, hoy por defecto)
+     * }
+     *
+     * 201 {dual, noregs, diferencia} · 422 validación o stock · 409 producto bloqueado por otro usuario.
+     */
+    public function store(Request $request, RegistrarTraslado $registrar): JsonResponse
     {
+        $cantidad = ['required', 'numeric', 'decimal:0,4', 'gt:0', 'max:999999'];
+
         $datos = $request->validate([
-            'cuenta_origen' => ['required', 'string', 'max:32'],
-            'cuenta_destino' => ['required', 'string', 'max:32', 'different:cuenta_origen'],
-            'cantidad_origen' => ['required', 'numeric', 'decimal:0,4', 'gt:0', 'max:999999'],
-            'cantidad_destino' => ['required', 'numeric', 'decimal:0,4', 'gt:0', 'max:999999'],
-            'fecha' => ['required', 'date_format:Y-m-d'],
+            'origen' => ['required', 'integer', 'min:1'],
+            'destino' => ['required', 'integer', 'min:1', 'different:origen'],
+            'cantidad_origen' => $cantidad,
+            'cantidad_destino' => $cantidad,
+            'fecha' => ['nullable', 'date_format:Y-m-d', 'before_or_equal:today'],
         ], [
-            'cuenta_origen.required' => 'Selecciona el producto de origen.',
-            'cuenta_destino.required' => 'Selecciona el producto de destino.',
-            'cuenta_destino.different' => 'La cuenta de origen y la de destino deben ser distintas.',
-            'cantidad_origen.required' => 'Ingresa la cantidad de origen.',
-            'cantidad_destino.required' => 'Ingresa la cantidad de destino.',
-            'cantidad_origen.gt' => 'La cantidad debe ser mayor que cero.',
-            'cantidad_destino.gt' => 'La cantidad debe ser mayor que cero.',
-            '*.decimal' => 'La cantidad admite hasta 4 decimales.',
-            'fecha.date_format' => 'La fecha debe tener el formato AAAA-MM-DD.',
+            'destino.different' => 'El producto destino debe ser distinto del origen.',
+            'cantidad_origen.gt' => 'La cantidad de origen debe ser mayor que cero.',
+            'cantidad_destino.gt' => 'La cantidad de destino debe ser mayor que cero.',
+            'cantidad_origen.decimal' => 'La cantidad admite hasta 4 decimales.',
+            'cantidad_destino.decimal' => 'La cantidad admite hasta 4 decimales.',
+        ], [
+            'origen' => 'producto origen',
+            'destino' => 'producto destino',
+            'cantidad_origen' => 'cantidad de origen',
+            'cantidad_destino' => 'cantidad de destino',
         ]);
 
         try {
-            $resultado = $trasladar->ejecutar(
-                $datos['cuenta_origen'],
-                $datos['cuenta_destino'],
+            $resultado = $registrar->ejecutar(
+                (int) $datos['origen'],
+                (int) $datos['destino'],
                 (string) $datos['cantidad_origen'],
                 (string) $datos['cantidad_destino'],
-                $datos['fecha'],
                 $request->user()->username,
+                isset($datos['fecha']) ? Carbon::parse($datos['fecha']) : null,
             );
         } catch (QueryException $e) {
             if (preg_match('/lock conflict|deadlock|update conflicts/i', $e->getMessage())) {
@@ -52,14 +69,6 @@ class TrasladoController extends Controller
             throw $e;
         }
 
-        return response()->json($resultado + [
-            'message' => sprintf(
-                'Traslado registrado: %s de %s a %s.',
-                LineasMovimiento::texto($datos['cantidad_origen']),
-                $resultado['origen']['detalle'],
-                $resultado['destino']['detalle'],
-            ),
-            'url' => route('registros.show', $resultado['dual']),
-        ], 201);
+        return response()->json($resultado + ['message' => 'Traslado registrado.'], 201);
     }
 }
