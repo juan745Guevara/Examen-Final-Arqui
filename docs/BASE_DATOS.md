@@ -93,7 +93,7 @@ Reglas:
 
 ### 4.2 Traslados – 3 líneas
 
-Ejemplo del Excel: 2 NIU de `2080100000053` a `2080100000054`, PC 3.4, PV 4.5.
+Ejemplo del Excel: 2 NIU de `2080100000053` a `2080100000054`, PC = PV = 3.4 y PU = 4.5 (columna `CUENTAS.PU`; `CUENTAS.PV` vale 3.4).
 
 | Campo | Línea 1 – origen | Línea 2 – destino | Línea 3 – diferencia |
 |-------|------------------|-------------------|----------------------|
@@ -104,7 +104,7 @@ Ejemplo del Excel: 2 NIU de `2080100000053` a `2080100000054`, PC 3.4, PV 4.5.
 | CANTIDAD | −2 | +2 | **NULL** |
 | MONTO = SUBTOTAL | −6.8 | +6.8 | −(M1+M2) = 0 |
 | PC = PV | 3.4 | 3.4 | 3.4 |
-| PU = PU_OR | 4.5 | 4.5 | 4.5 |
+| PU = PU_OR | 4.5 (`CUENTAS.PU`) | 4.5 | 4.5 |
 | IGV | 0.18 | 0.18 | NULL |
 | UNIDAD | `NIU` | `NIU` | `''` |
 
@@ -123,7 +123,7 @@ Reglas:
 | `TIPO_SESION` | 3 | 30 |
 | `DUAL` | `GEN_ID` aparte | `NOREG` de la línea 1 |
 | `PRODUCTO` | código de barras | `''` |
-| `RESTO`, `ITEM`, `ESPRODUCTO`, `IGV`, `PU`, `PU_OR`, `SUBTOTAL` | NULL | 0, 0, 1, 0.18, PV, PV, = MONTO |
+| `RESTO`, `ITEM`, `ESPRODUCTO`, `IGV`, `PU`, `PU_OR`, `SUBTOTAL` | NULL | 0, 0, 1, 0.18, `CUENTAS.PU`, `CUENTAS.PU`, = MONTO |
 | `CODIGO_VENDEDOR` | usuario | `''` |
 
 ### 4.4 Puntos a confirmar

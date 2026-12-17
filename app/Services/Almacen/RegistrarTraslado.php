@@ -118,7 +118,7 @@ class RegistrarTraslado
     /**
      * Arma las 3 líneas de REGISTRO. Función pura (sin base de datos) para poder probarla de forma unitaria.
      *
-     * @param  array<string, mixed>  $origen   fila de CUENTAS (LINK, DETALLE, UNIDAD, PC, PV)
+     * @param  array<string, mixed>  $origen   fila de CUENTAS (LINK, DETALLE, UNIDAD, PC, PU)
      * @param  array<string, mixed>  $destino  fila de CUENTAS
      * @param  array{0: int, 1: int, 2: int}  $noregs
      * @return list<array<string, mixed>>
@@ -165,12 +165,12 @@ class RegistrarTraslado
             'ESPRODUCTO' => 1,
         ];
 
-        // PC = PV = costo; PU = PU_OR = precio de venta de la cuenta.
+        // PC = PV = costo (CUENTAS.PC); PU = PU_OR = precio unitario de venta (CUENTAS.PU, 4.5 en traslados.xlsx).
         $precios = static fn (array $c): array => [
             'PC' => LineasMovimiento::decimal((string) $c['PC']),
             'PV' => LineasMovimiento::decimal((string) $c['PC']),
-            'PU' => LineasMovimiento::decimal((string) $c['PV']),
-            'PU_OR' => LineasMovimiento::decimal((string) $c['PV']),
+            'PU' => LineasMovimiento::decimal((string) $c['PU']),
+            'PU_OR' => LineasMovimiento::decimal((string) $c['PU']),
         ];
 
         $linea1 = $comunes + $precios($origen) + [
@@ -225,7 +225,7 @@ class RegistrarTraslado
     private function bloquear(ConnectionInterface $conexion, string $link, string $campo, string $rol): array
     {
         $fila = $conexion->selectOne(
-            'SELECT NOREG, LINK, ULINK, DETALLE, UNIDAD, PC, PV, CANTIDAD, ESPRODUCTO FROM CUENTAS WHERE LINK = ? WITH LOCK',
+            'SELECT NOREG, LINK, ULINK, DETALLE, UNIDAD, PC, PV, PU, CANTIDAD, ESPRODUCTO FROM CUENTAS WHERE LINK = ? WITH LOCK',
             [$link]
         );
 
