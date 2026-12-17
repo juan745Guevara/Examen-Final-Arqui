@@ -20,8 +20,14 @@ class MovimientoController extends Controller
     /** GET /movimientos/nuevo: pantalla de entradas y salidas (resources/views/movimientos/create). */
     public function create(Request $request, BuscarProductos $buscador): View
     {
+        // La vista usa "clave" como valor del combo y lo envía como "tipo" a POST /movimientos.
         $tipos = collect(config('inventario.movimientos'))
-            ->map(fn (array $tipo) => ['cuenta' => $tipo['cuenta'], 'detalle' => $tipo['etiqueta'], 'naturaleza' => null])
+            ->map(fn (array $tipo, string $clave) => [
+                'clave' => $clave,
+                'etiqueta' => $tipo['etiqueta'],
+                'cuenta' => $tipo['cuenta'],
+                'naturaleza' => null,
+            ])
             ->values();
 
         return view('movimientos.create', [
