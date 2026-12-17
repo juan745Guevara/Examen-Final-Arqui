@@ -32,13 +32,27 @@ class PantallasAlmacenTest extends TestCase
             ->assertSee('name="viewport"', false)
             ->assertSee('Salida de productos')
             ->assertSeeInOrder(['Nº Doc', 'Fecha', 'Turno', 'Detalle Mov.', 'Detalle (glosa)', 'Producto', 'Cantidad'])
-            ->assertSee('<option value="593109"', false)
             ->assertSee('Merma')
             ->assertSeeInOrder(['Código', 'Movimiento', 'Cantidad', 'Producto', 'PU', 'Sub_Total'])
             ->assertSee('id="mov-total"', false)
             ->assertSee('id="mov-registrar"', false)
             ->assertSee('data-registrar="'.route('movimientos.store').'"', false)
             ->assertSee('js/movimientos.js', false);
+    }
+
+    public function test_el_combo_detalle_mov_usa_la_clave_que_acepta_la_api(): void
+    {
+        // movimientos.js envía tipo = valor de la opción elegida; POST /movimientos solo acepta las claves de
+        // config('inventario.movimientos') (merma). Con value="0" la pantalla no puede registrar nada.
+        $html = $this->como('ALMACEN')->get('/movimientos/nuevo')->getContent();
+        preg_match('#<select id="mov-movimiento"[^>]*>(.*?)</select>#s', $html, $combo);
+        preg_match_all('#<option value="([^"]*)" data-cuenta="([^"]*)"#', $combo[1] ?? '', $opciones, PREG_SET_ORDER);
+
+        $this->assertNotEmpty($opciones, 'El combo Detalle Mov. no tiene opciones.');
+        foreach ($opciones as [, $valor, $cuenta]) {
+            $this->assertArrayHasKey($valor, config('inventario.movimientos'), "La opción de la cuenta $cuenta tiene value=\"$valor\", que la API rechaza.");
+            $this->assertSame(config("inventario.movimientos.$valor.cuenta"), $cuenta);
+        }
     }
 
     public function test_entradas_y_salidas_abre_en_salida_o_en_entrada(): void
@@ -93,7 +107,7 @@ class PantallasAlmacenTest extends TestCase
     private function menu(string $url): string
     {
         $html = $this->get($url)->assertOk()->getContent();
-        preg_match('#<nav>(.*?)</nav>#s', $html, $nav);
+        preg_match('#<nav[^>]*>(.*?)</nav>#s', $html, $nav);
 
         return $nav[1] ?? '';
     }

@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Requisitos b, c y d con los datos tal como los envían las pantallas (public/js/movimientos.js y traslados.js):
- * productos por LINK, tipo = salida|entrada, movimiento = cuenta del tipo y almacenes de origen/destino.
+ * productos por LINK o NOREG, el combo "Detalle Mov." de la pantalla y almacenes de origen/destino.
  * Contra la copia de pruebas; todo se revierte al terminar.
  */
 class VistasAlmacenEscrituraTest extends EscrituraTestCase
@@ -15,7 +15,35 @@ class VistasAlmacenEscrituraTest extends EscrituraTestCase
 
     private const DESTINO = '2080100000054';
 
-    /** Cuerpo que arma movimientos.js al pulsar Registrar. */
+    /**
+     * De punta a punta: abre la pantalla, toma el valor real del combo "Detalle Mov." y envía exactamente
+     * lo que arma public/js/movimientos.js al pulsar Registrar (sentido, tipo = valor del combo, glosa,
+     * producto = id numérico que devuelve el buscador).
+     */
+    public function test_la_pantalla_de_entradas_y_salidas_puede_registrar(): void
+    {
+        $producto = $this->cuenta(self::ORIGEN);
+        $html = $this->get('/movimientos/nuevo')->assertOk()->getContent();
+        preg_match('#<select id="mov-movimiento"[^>]*>.*?<option value="([^"]*)"#s', $html, $opcion);
+        $this->assertNotEmpty($opcion, 'El combo Detalle Mov. no tiene opciones.');
+
+        $respuesta = $this->postJson('/movimientos', [
+            'sentido' => 'salida',
+            'tipo' => $opcion[1],
+            'glosa' => 'POR CONTEO EN PRODUCTOS',
+            'documento' => '123456',
+            'fecha' => now()->toDateString(),
+            'turno' => 1,
+            'items' => [['producto' => (int) $producto->NOREG, 'cantidad' => 1]],
+        ]);
+
+        $respuesta->assertCreated();
+        $lineas = $this->lineas($respuesta->json('dual'));
+        $this->assertSame(['593109', self::ORIGEN], array_map(fn ($l) => trim($l['ULINK']), $lineas));
+        $this->assertStringStartsWith('Merma POR CONTEO EN PRODUCTOS Doc Nº123456;', $lineas[0]['DETALLE']);
+    }
+
+    /** Formato anterior de movimientos.js (tipo = salida|entrada, movimiento = cuenta): el controlador lo sigue aceptando. */
     private function movimientoDeLaVista(array $cambios = []): array
     {
         return array_replace([
@@ -104,6 +132,22 @@ class VistasAlmacenEscrituraTest extends EscrituraTestCase
         $this->assertSame([self::ORIGEN, self::DESTINO, self::DESTINO], array_map(fn ($l) => trim($l['ULINK']), $lineas));
         $this->assertSame(bcsub($antes[0], '1', 6), $this->stock(self::ORIGEN));
         $this->assertSame(bcadd($antes[1], '1', 6), $this->stock(self::DESTINO));
+    }
+
+    public function test_el_traslado_con_el_formato_actual_de_traslados_js(): void
+    {
+        // traslados.js envía origen/destino = id numérico (NOREG) del buscador y el almacén de cada lado.
+        $origen = $this->cuenta(self::ORIGEN);
+        $destino = $this->cuenta(self::DESTINO);
+
+        $respuesta = $this->postJson('/traslados', $this->trasladoDeLaVista([
+            'origen' => (int) $origen->NOREG,
+            'destino' => (int) $destino->NOREG,
+        ]))->assertCreated();
+
+        $lineas = $this->lineas($respuesta->json('dual'));
+        $this->assertSame([self::ORIGEN, self::DESTINO, self::DESTINO], array_map(fn ($l) => trim($l['ULINK']), $lineas));
+        $this->assertSame('TRASLADO A Ajinomen Gallina Picante 50g', trim($lineas[0]['DETALLE']));
     }
 
     public function test_traslado_con_producto_de_otro_almacen_no_graba_nada(): void
