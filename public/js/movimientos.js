@@ -25,7 +25,7 @@
     const token = document.querySelector('meta[name="csrf-token"]').content;
     const permiteNegativo = raiz.dataset.stockNegativo === '1';
 
-    let items = [];          // { link, producto, detalle, unidad, stock, pu, cantidad }
+    let items = [];          // { id (NOREG), codigo, producto, detalle, unidad, stock, pu, cantidad }
     let seleccionado = null; // producto elegido en el buscador, aún no agregado
     let filaActiva = -1;     // ítem marcado para "Eliminar"
     let enviando = false;
@@ -76,7 +76,7 @@
     function mostrarSeleccionado() {
         if (!seleccionado) { productoInfo.textContent = 'Ningún producto seleccionado.'; return; }
         const p = seleccionado;
-        productoInfo.textContent = `${p.link} · stock ${numero(p.stock)} ${p.unidad} · PU ${dinero(p.pu)}`;
+        productoInfo.textContent = `${p.codigo} · stock ${numero(p.stock)} ${p.unidad} · PU ${dinero(p.pu)}`;
     }
 
     async function abrirBuscador() {
@@ -85,7 +85,8 @@
         if (!p) { producto.focus(); return; }
         raiz.dataset.almacen = p.almacen; // la siguiente búsqueda abre en el mismo almacén
         seleccionado = {
-            link: p.link,
+            id: p.id,
+            codigo: p.codigo,
             producto: p.producto,
             detalle: p.detalle,
             unidad: p.unidad || 'NIU',
@@ -103,10 +104,10 @@
     producto.addEventListener('input', () => { if (seleccionado) { seleccionado = null; mostrarSeleccionado(); } });
 
     // Cantidad acumulada de un producto en la lista (para validar stock en salidas).
-    const enLista = link => items.filter(i => i.link === link).reduce((s, i) => s + i.cantidad, 0);
+    const enLista = id => items.filter(i => i.id === id).reduce((s, i) => s + i.cantidad, 0);
 
     function excedeStock(item, adicional) {
-        return tipo() === 'salida' && enLista(item.link) + adicional > item.stock;
+        return tipo() === 'salida' && enLista(item.id) + adicional > item.stock;
     }
 
     $('mov-item').addEventListener('submit', e => {
@@ -116,7 +117,7 @@
         if (!(n > 0)) { avisar('Ingresa una cantidad mayor que cero.'); cantidad.focus(); return; }
 
         if (excedeStock(seleccionado, n)) {
-            const disponible = seleccionado.stock - enLista(seleccionado.link);
+            const disponible = seleccionado.stock - enLista(seleccionado.id);
             const texto = `Stock insuficiente: quedan ${numero(Math.max(disponible, 0))} ${seleccionado.unidad} de ${seleccionado.detalle}.`;
             if (!permiteNegativo) { avisar(texto); cantidad.focus(); return; }
             avisar(texto + ' Se agregó de todos modos.', 'aviso');
@@ -124,11 +125,11 @@
             avisar('');
         }
 
-        const existente = items.find(i => i.link === seleccionado.link);
+        const existente = items.find(i => i.id === seleccionado.id);
         if (existente) existente.cantidad = redondear(existente.cantidad + n);
         else items.push({ ...seleccionado, cantidad: n });
 
-        filaActiva = items.findIndex(i => i.link === seleccionado.link);
+        filaActiva = items.findIndex(i => i.id === seleccionado.id);
         seleccionado = null;
         producto.value = '';
         cantidad.value = '';
@@ -159,10 +160,10 @@
             fila.classList.toggle('seleccionada', i === filaActiva);
             fila.setAttribute('aria-selected', i === filaActiva ? 'true' : 'false');
             // Orden del legacy; en celular el CSS sube el producto al inicio de la tarjeta.
-            celda(fila, it.link, 'mov-col-codigo', 'Código');
+            celda(fila, it.codigo, 'mov-col-codigo', 'Código');
             celda(fila, mov, 'mov-col-mov', 'Movimiento');
             celda(fila, `${numero(it.cantidad)} ${it.unidad}`, 'num' + (it.cantidad > it.stock && tipo() === 'salida' ? ' negativo' : ''), 'Cantidad');
-            celda(fila, [it.producto, it.detalle].filter(Boolean).join(' '), 'principal mov-col-producto', 'Producto');
+            celda(fila, [it.producto !== it.codigo ? it.producto : '', it.detalle].filter(Boolean).join(' '), 'principal mov-col-producto', 'Producto');
             celda(fila, dinero(it.pu), 'num', 'PU');
             celda(fila, dinero(subtotal), 'num mov-subtotal', 'Sub_Total');
             const quitar = document.createElement('button');
@@ -222,7 +223,9 @@
 
     function validar() {
         if (!documento.value.trim()) return [documento, 'Ingresa el Nº de documento.'];
+        if (!/^[\p{L}\p{N}\-\/]+$/u.test(documento.value.trim())) return [documento, 'El Nº de documento solo admite letras, números, "-" y "/".'];
         if (!fecha.value) return [fecha, 'Ingresa la fecha.'];
+        if (fecha.max && fecha.value > fecha.max) return [fecha, 'La fecha no puede ser posterior a hoy.'];
         if (!movimiento.value) return [movimiento, 'Elige el detalle del movimiento.'];
         if (!items.length) return [producto, 'Agrega al menos un producto.'];
         if (tipo() === 'salida' && !permiteNegativo) {
@@ -236,15 +239,15 @@
         const error = validar();
         if (error) { avisar(error[1]); error[0].focus(); return; }
 
+        // Formato de MovimientoController@store. El turno se envía como dato informativo (el backend graba TURNO fijo).
         const datos = {
-            tipo: tipo(),
+            sentido: tipo(),
+            tipo: movimiento.value,
+            glosa: detalle.value.trim(),
             documento: documento.value.trim(),
             fecha: fecha.value,
             turno: Number(turno.value),
-            movimiento: movimiento.value,
-            movimiento_nombre: nombreMovimiento(),
-            detalle: detalle.value.trim(),
-            items: items.map(i => ({ producto: i.link, cantidad: i.cantidad, pu: i.pu })),
+            items: items.map(i => ({ producto: Number(i.id), cantidad: i.cantidad })),
         };
 
         enviando = true;
@@ -258,12 +261,17 @@
             });
             const resp = await r.json().catch(() => ({}));
 
-            if (r.ok) {
+            if (r.ok && !r.redirected && (r.status === 201 || resp.dual)) {
                 const doc = datos.documento;
                 borrarTodo(false);
                 documento.value = '';
-                avisar(`${resp.message || `Documento Nº ${doc} registrado.`}${resp.dual ? ` DUAL ${resp.dual}.` : ''}`, 'exito', resp.url);
+                const primera = resp.noregs?.[0];
+                const enlace = resp.url || (primera && raiz.dataset.registro ? raiz.dataset.registro.replace('999999999', primera) : null);
+                const totalTxt = resp.total !== undefined ? ` Total ${dinero(resp.total)}.` : '';
+                avisar(`${resp.message || 'Documento registrado.'} Doc Nº ${doc}${resp.dual ? ` · DUAL ${resp.dual}` : ''}.${totalTxt}`, 'exito', enlace);
                 documento.focus();
+            } else if (r.ok) {
+                avisar('Respuesta inesperada del servidor: puede que la sesión haya expirado. Recarga la página y revisa si el documento se registró.');
             } else if (r.status === 419 || r.status === 401) {
                 avisar('La sesión expiró. Recarga la página e inicia sesión (los productos se perderán).');
             } else if (r.status === 403) {
@@ -280,6 +288,39 @@
         }
     });
 
+    /* ---------- Tipos de movimiento desde movimientos.tipos ---------- */
+
+    async function cargarTipos() {
+        try {
+            const r = await fetch(raiz.dataset.tipos, { headers: { Accept: 'application/json' } });
+            if (!r.ok) throw new Error(String(r.status));
+            const datos = await r.json();
+            const tipos = Array.isArray(datos) ? datos : (datos.tipos ?? []);
+            if (!tipos.length) throw new Error('sin tipos');
+            movimiento.replaceChildren(...tipos.map(t => {
+                const o = new Option(t.etiqueta ?? t.clave, t.clave);
+                o.dataset.cuenta = t.cuenta ?? '';
+                if (t.naturaleza) o.dataset.naturaleza = t.naturaleza;
+                return o;
+            }));
+            // Solo se ofrecen los sentidos que el backend acepta.
+            if (Array.isArray(datos.sentidos)) {
+                document.querySelectorAll('input[name="tipo"]').forEach(radio => {
+                    radio.disabled = !datos.sentidos.includes(radio.value);
+                    radio.closest('label').hidden = radio.disabled;
+                });
+                if (document.querySelector('input[name="tipo"]:checked')?.disabled) {
+                    document.querySelector('input[name="tipo"]:not(:disabled)')?.click();
+                }
+            }
+            aplicarTipo();
+        } catch {
+            movimiento.replaceChildren(new Option('No se pudieron cargar los tipos', ''));
+            avisar('No se pudieron cargar los tipos de movimiento. Recarga la página.');
+        }
+    }
+
     aplicarTipo();
+    if (raiz.dataset.tipos) cargarTipos();
     documento.focus();
 })();

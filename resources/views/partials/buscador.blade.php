@@ -20,7 +20,10 @@
     $almacenes (opcional): colección/array de { LINK, DETALLE } o [LINK => DETALLE]. Si no se pasa,
     se cargan desde la ruta "almacenes" (si existe) y, mientras tanto, se ofrece el almacén por defecto.
 
-    Consume GET productos.buscar?almacen=<LINK>&q=<términos separados por ;> → JSON.
+    Consume GET productos.buscar?almacen=<LINK>&q=<términos separados por ;> → JSON si la ruta existe.
+    Si no, usa almacen.buscar?q=<término> (AlmacenController@buscar: un solo término, sin filtro de almacén,
+    máx. 15 filas, JSON [{noreg, detalle, codigo, unidad, stock, costo}]): el JS envía el término más largo
+    y filtra en el navegador los demás términos separados por ";".
 --}}
 @once
 @php
@@ -38,13 +41,16 @@
         $opcionesAlmacen = collect([['link' => (string) config('inventario.ajuste.cuenta_stock', '20801'), 'detalle' => 'Market Campo Verde']]);
     }
 
-    $urlBuscar = \Illuminate\Support\Facades\Route::has('productos.buscar') ? route('productos.buscar') : url('/productos/buscar');
+    $filtraAlmacen = \Illuminate\Support\Facades\Route::has('productos.buscar');
+    $urlBuscar = $filtraAlmacen ? route('productos.buscar')
+        : (\Illuminate\Support\Facades\Route::has('almacen.buscar') ? route('almacen.buscar') : url('/productos/buscar'));
     $urlAlmacenes = collect(['almacenes', 'almacenes.index'])->first(fn ($r) => \Illuminate\Support\Facades\Route::has($r));
     $urlAlmacenes = $urlAlmacenes && empty($almacenes) ? route($urlAlmacenes) : '';
 @endphp
 
 <dialog id="buscador-productos" class="modal-buscador" aria-labelledby="buscador-titulo"
-        data-buscar="{{ $urlBuscar }}" data-almacenes="{{ $urlAlmacenes }}">
+        data-buscar="{{ $urlBuscar }}" data-almacenes="{{ $urlAlmacenes }}"
+        data-filtra-almacen="{{ $filtraAlmacen ? '1' : '0' }}">
 <div class="modal-cuerpo">
     <div class="modal-cabecera">
         <h2 id="buscador-titulo">Busca producto</h2>
@@ -59,6 +65,9 @@
                 @endforeach
             </select>
         </label>
+        @unless ($filtraAlmacen)
+            <p class="suave modal-nota">La búsqueda incluye los productos de todos los almacenes.</p>
+        @endunless
     </div>
 
     <form id="buscador-form" class="filtros modal-busqueda" role="search">

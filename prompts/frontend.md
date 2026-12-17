@@ -26,3 +26,10 @@ Contexto: Con el sistema en estudio (raíz, ignora backend/). Ya existen partial
 Tarea: Crear resources/views/traslados/create.blade.php: bloque ORIGEN (almacén, cuenta, producto con botón Buscar Producto que abre el buscador, cantidad y unidad) y bloque DESTINO igual, Fecha, botones Trasladar y Cerrar. Validar en el navegador que origen y destino no sean el mismo producto, que la cantidad sea mayor a 0 y no supere el stock de origen. Enviar por POST JSON a la ruta traslados.store y mostrar el mensaje de éxito o los errores 422.
 Restricciones: Solo vistas, CSS y JS; no tocar app/ ni routes/. Responsivo (en celular los bloques uno debajo del otro). Reutilizar app.css y el mismo estilo de movimientos. No hagas commits. Deja las otras tareas pendientes.
 Resultado: Pantalla de traslados lista para conectarse al backend.
+
+Siguiente etapa. No hagas commits.
+Rol: Desarrollador frontend experto en Laravel 12 Blade y JS.
+Contexto: Se integró el backend de Juan (revisa routes/web.php). No existe productos.buscar pero sí almacen.buscar (GET /almacen/productos); existe GET movimientos.tipos (JSON) y POST movimientos.store. El layout ya muestra el menú por rol con auth()->user()->tieneRol('admin').
+Tarea: 1) En public/js/buscador.js y partials/buscador.blade.php usar productos.buscar si existe y si no almacen.buscar; revisa en app/Http/Controllers/AlmacenController.php qué parámetros y JSON usa buscar y adáptate a ellos. 2) En movimientos/create.blade.php y public/js/movimientos.js, si no se pasa $tiposMovimiento, cargar los tipos desde movimientos.tipos (revisa MovimientoController para el formato). 3) En layouts/app.blade.php agregar los enlaces "Entradas/Salidas" (movimientos.create) y "Traslados" (traslados.create) solo si la ruta existe (Route::has), visibles para ADMIN y ALMACEN; y que en celular el menú se vea como botón desplegable.
+Restricciones: Solo resources/ y public/; no tocar app/ ni routes/. Mantener la lógica de roles existente. No hagas commits.
+Resultado: Vistas conectadas a las rutas reales del backend y menú completo y responsivo.

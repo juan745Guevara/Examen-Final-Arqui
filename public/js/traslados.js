@@ -30,7 +30,7 @@
         lados[lado] = {
             lado, bloque,
             almacen: raiz.dataset.almacen,
-            producto: null, // { link, producto, detalle, unidad, stock, pc }
+            producto: null, // { id (NOREG), codigo (LINK o código), producto, detalle, unidad, stock, pc }
             el: { almacen: campo('almacen'), producto: campo('producto'), cuenta: campo('cuenta'),
                   cantidad: campo('cantidad'), unidad: campo('unidad'), info: campo('info') },
         };
@@ -54,7 +54,7 @@
     function pintarLado(l) {
         l.el.almacen.textContent = nombreAlmacen(l.almacen);
         const p = l.producto;
-        l.el.cuenta.value = p ? p.link : '';
+        l.el.cuenta.value = p ? p.codigo : '';
         l.el.unidad.textContent = p?.unidad || 'NIU';
         l.el.info.textContent = p
             ? `Stock ${numero(p.stock)} ${p.unidad} · PC ${dinero(p.pc)}`
@@ -69,13 +69,14 @@
         const cO = Number(O.el.cantidad.value), cD = Number(D.el.cantidad.value);
         if (!O.producto) lista.push([O.el.producto, 'Elige el producto de origen.']);
         if (!D.producto) lista.push([D.el.producto, 'Elige el producto de destino.']);
-        if (O.producto && D.producto && O.producto.link === D.producto.link)
+        if (O.producto && D.producto && O.producto.id === D.producto.id)
             lista.push([D.el.producto, 'El producto de origen y de destino no pueden ser el mismo.']);
         if (!(cO > 0)) lista.push([O.el.cantidad, 'La cantidad de origen debe ser mayor que 0.']);
         else if (O.producto && cO > O.producto.stock)
             lista.push([O.el.cantidad, `La cantidad de origen supera el stock disponible (${numero(O.producto.stock)} ${O.producto.unidad}).`]);
         if (!(cD > 0)) lista.push([D.el.cantidad, 'La cantidad de destino debe ser mayor que 0.']);
         if (!fecha.value) lista.push([fecha, 'Ingresa la fecha.']);
+        else if (fecha.max && fecha.value > fecha.max) lista.push([fecha, 'La fecha no puede ser posterior a hoy.']);
         return lista;
     }
 
@@ -100,9 +101,9 @@
         const cO = Number(O.el.cantidad.value), cD = Number(D.el.cantidad.value);
         const mO = redondear(-cO * O.producto.pc), mD = redondear(cD * D.producto.pc);
         const filas = [
-            [`TRASLADO A ${D.producto.detalle}`, O.producto.link, -cO, O.producto.pc, mO],
-            [`TRASLADO DE ${O.producto.detalle}`, D.producto.link, cD, D.producto.pc, mD],
-            [`Dif. por traslado de productos ${O.producto.link} a ${D.producto.link}`, D.producto.link, null, O.producto.pc, redondear(-(mO + mD)) || 0],
+            [`TRASLADO A ${D.producto.detalle}`, O.producto.codigo, -cO, O.producto.pc, mO],
+            [`TRASLADO DE ${O.producto.detalle}`, D.producto.codigo, cD, D.producto.pc, mD],
+            [`Dif. por traslado de productos ${O.producto.codigo} a ${D.producto.codigo}`, D.producto.codigo, null, O.producto.pc, redondear(-(mO + mD)) || 0],
         ];
         lineas.replaceChildren(...filas.map(([det, cuenta, cant, pc, monto]) => {
             const tr = document.createElement('tr');
@@ -127,10 +128,10 @@
         l.el.producto.dataset.tocado = '1';
         if (!p) { l.el.producto.focus(); actualizar(); return; }
         l.almacen = p.almacen;
-        l.producto = { link: p.link, producto: p.producto, detalle: p.detalle, unidad: p.unidad || 'NIU', stock: p.stock, pc: p.pc || p.pu };
+        l.producto = { id: p.id, codigo: p.codigo, producto: p.producto, detalle: p.detalle, unidad: p.unidad || 'NIU', stock: p.stock, pc: p.pc || p.pu };
         l.el.producto.value = [p.producto, p.detalle].filter(Boolean).join(' ');
         pintarLado(l);
-        if (O.producto && D.producto && O.producto.link === D.producto.link) {
+        if (O.producto && D.producto && O.producto.id === D.producto.id) {
             avisar('El producto de origen y de destino no pueden ser el mismo.');
         } else {
             avisar('');
@@ -195,8 +196,9 @@
         }
 
         const datos = {
-            origen: O.producto.link,
-            destino: D.producto.link,
+            // Formato de TrasladoController@store: origen/destino = CUENTAS.NOREG.
+            origen: Number(O.producto.id),
+            destino: Number(D.producto.id),
             cantidad_origen: Number(O.el.cantidad.value),
             cantidad_destino: Number(D.el.cantidad.value),
             fecha: fecha.value,
@@ -215,11 +217,15 @@
             });
             const resp = await r.json().catch(() => ({}));
 
-            if (r.ok) {
-                const texto = resp.message || `Traslado registrado: ${numero(datos.cantidad_origen)} ${O.producto.unidad} de ${O.producto.detalle} a ${D.producto.detalle}.`;
+            if (r.ok && !r.redirected && (r.status === 201 || resp.dual)) {
+                const texto = `${(resp.message || 'Traslado registrado.').replace(/\.$/, '')}: ${numero(datos.cantidad_origen)} ${O.producto.unidad} de ${O.producto.detalle} a ${D.producto.detalle}.`;
+                const primera = resp.noregs?.[0];
+                const enlace = resp.url || (primera && raiz.dataset.registro ? raiz.dataset.registro.replace('999999999', primera) : null);
                 limpiar();
-                avisar(`${texto}${resp.dual ? ` DUAL ${resp.dual}.` : ''}`, 'exito', resp.url);
+                avisar(`${texto}${resp.dual ? ` DUAL ${resp.dual}.` : ''}`, 'exito', enlace);
                 O.el.producto.focus();
+            } else if (r.ok) {
+                avisar('Respuesta inesperada del servidor: puede que la sesión haya expirado. Recarga la página y revisa si el traslado se registró.');
             } else if (r.status === 419 || r.status === 401) {
                 avisar('La sesión expiró. Recarga la página e inicia sesión.');
             } else if (r.status === 403) {

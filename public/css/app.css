@@ -223,3 +223,21 @@ td.num, th.num { text-align: right; white-space: nowrap; font-variant-numeric: t
     .traslados .mov-producto .boton { flex: 1 1 100%; }
     .traslados .tras-acciones { grid-template-columns: 2fr 1fr; }
 }
+
+/* Menú principal: barra en escritorio/tablet, botón desplegable en celular. */
+.menu { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem 1rem; }
+.menu-boton { display: none; font: inherit; font-weight: 600; background: transparent; color: var(--texto);
+    border: 1px solid var(--borde); border-radius: .4rem; padding: .45rem .8rem; min-height: 2.75rem; cursor: pointer; }
+.menu-boton span { font-size: 1.1rem; margin-right: .25rem; }
+.modal-nota { margin: .3rem 0 0; font-size: .8rem; flex-basis: 100%; }
+@media (max-width: 640px) {
+    .menu-boton { display: inline-flex; align-items: center; }
+    .js .barra .menu { display: none; }
+    .js .barra.menu-abierto .menu { display: flex; }
+    .menu { flex-basis: 100%; flex-direction: column; align-items: stretch; gap: .5rem; padding: .5rem 0 .25rem; }
+    .barra nav { flex-direction: column; gap: .15rem; }
+    .barra nav a { padding: .7rem .8rem; font-size: 1rem; }
+    .sesion { justify-content: space-between; border-top: 1px solid var(--borde); padding-top: .6rem; }
+    .sesion button { min-height: 2.75rem; padding-inline: 1rem; }
+    .menu-boton[aria-expanded="true"] { background: var(--fondo); }
+}

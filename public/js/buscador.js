@@ -27,19 +27,38 @@ window.Buscador = (() => {
         for (const c of claves) if (o[c] !== undefined && o[c] !== null) return o[c];
         return null;
     };
-    const normalizar = o => ({
-        link: String(campo(o, 'link', 'LINK', 'cuenta') ?? ''),
-        noreg: campo(o, 'noreg', 'NOREG'),
-        producto: String(campo(o, 'producto', 'PRODUCTO', 'codigo') ?? ''),
-        detalle: String(campo(o, 'detalle', 'DETALLE', 'descripcion') ?? '').trim(),
-        pu: Number(campo(o, 'pv', 'PV', 'pu', 'PU', 'precio') ?? 0),
-        pc: Number(campo(o, 'pc', 'PC', 'costo') ?? campo(o, 'pv', 'PV', 'pu') ?? 0),
-        stock: Number(campo(o, 'cantidad', 'CANTIDAD', 'stock') ?? 0),
-        unidad: String(campo(o, 'unidad', 'UNIDAD') ?? '').trim(),
-    });
+    // almacen.buscar devuelve { noreg, detalle, codigo (PRODUCTO o LINK), unidad, stock, costo }.
+    const normalizar = o => {
+        const link = String(campo(o, 'link', 'LINK', 'cuenta') ?? '');
+        const producto = String(campo(o, 'producto', 'PRODUCTO', 'codigo') ?? '');
+        const noreg = campo(o, 'noreg', 'NOREG');
+        const pc = Number(campo(o, 'pc', 'PC', 'costo') ?? campo(o, 'pv', 'PV', 'pu') ?? 0);
+        return {
+            id: String(noreg ?? link), // identificador que espera el backend (CUENTAS.NOREG)
+            noreg: noreg === null ? null : Number(noreg),
+            link,
+            producto,
+            codigo: link || producto, // lo que se muestra como "Código"/"Cuenta"
+            detalle: String(campo(o, 'detalle', 'DETALLE', 'descripcion') ?? '').trim(),
+            pu: Number(campo(o, 'pv', 'PV', 'pu', 'PU', 'precio') ?? pc),
+            pc,
+            stock: Number(campo(o, 'cantidad', 'CANTIDAD', 'stock') ?? 0),
+            unidad: String(campo(o, 'unidad', 'UNIDAD') ?? '').trim(),
+        };
+    };
 
     // "ajinomen; ;Gallina " → "ajinomen;Gallina"
     const terminos = texto => texto.split(';').map(t => t.trim()).filter(Boolean).join(';');
+
+    // Sin productos.buscar, el backend acepta un solo término: se envía el más largo
+    // y el resto se filtra aquí (sin distinguir mayúsculas ni tildes, como CONTAINING).
+    const filtraEnServidor = modal.dataset.filtraAlmacen === '1';
+    const LIMITE_SERVIDOR = 15;
+    const plano = t => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+    const cumple = (p, lista) => lista.every(t => {
+        const x = plano(t);
+        return plano(p.detalle).includes(x) || plano(p.producto) === x || plano(p.link) === x;
+    });
 
     function avisar(texto, tipo = 'errores') {
         mensaje.className = `panel ${tipo}`;
@@ -99,7 +118,9 @@ window.Buscador = (() => {
         seleccionar(-1);
 
         try {
-            const url = `${modal.dataset.buscar}?almacen=${encodeURIComponent(selAlmacen.value)}&q=${encodeURIComponent(texto)}`;
+            const partes = texto.split(";");
+            const enviado = filtraEnServidor ? texto : partes.reduce((a, b) => (b.length > a.length ? b : a));
+            const url = `${modal.dataset.buscar}?almacen=${encodeURIComponent(selAlmacen.value)}&q=${encodeURIComponent(enviado)}`;
             const r = await fetch(url, { headers: { Accept: 'application/json' }, signal: peticion.signal });
             if (r.status === 401 || r.status === 419) { avisar('La sesión expiró. Recarga la página.'); vacio.textContent = ''; return; }
             const datos = await r.json().catch(() => null);
@@ -109,8 +130,11 @@ window.Buscador = (() => {
                 vacio.textContent = '';
                 return;
             }
-            const filas = Array.isArray(datos) ? datos : (datos.data ?? datos.productos ?? []);
-            pintar(filas.map(normalizar));
+            const filas = (Array.isArray(datos) ? datos : (datos.data ?? datos.productos ?? [])).map(normalizar);
+            pintar(filtraEnServidor ? filas : filas.filter(p => cumple(p, partes)));
+            if (!filtraEnServidor && filas.length >= LIMITE_SERVIDOR) {
+                avisar(`Se revisaron solo las primeras ${LIMITE_SERVIDOR} coincidencias de "${enviado}". Si no ves el producto, escribe un término más específico.`, 'aviso');
+            }
             if (resultados.length) lista.rows[0].focus(); else q.focus();
         } catch (e) {
             if (e.name === 'AbortError') return;
