@@ -1,6 +1,6 @@
 # Pruebas – SisInventarios (Market Campo Verde)
 
-Responsable: rol 4, Pruebas. Rama: `feature/pruebas`.
+Responsable: rol 4, Pruebas. Rama actual: `feature/pruebas-409-navegador`.
 
 ## 1. Base de datos de pruebas
 
@@ -35,20 +35,22 @@ php artisan test --filter Traslado        # un grupo
 
 ## 3. Estado actual
 
-**252 pruebas: 250 en verde y 2 en rojo.** Las 2 en rojo muestran un solo error abierto (5.6, rol Front):
+**262 pruebas PHP: 261 en verde y 1 en rojo** (17-12-2026, sobre main `3174219`). La prueba en rojo es el caso que queda abierto de 5.6 (rol Front):
 
 | Prueba en rojo | Caso |
 |---|---|
-| `PantallasAlmacenTest::test_cerrar_y_cancelar_no_llevan_a_una_pantalla_prohibida_para_almacen` | Pantalla abierta sin página anterior: el botón lleva a `/` (estado, solo ADMIN) |
-| `PantallasAlmacenTest::test_cerrar_y_cancelar_no_vuelven_a_una_pagina_que_dio_403` | El usuario pasó antes por una página prohibida (p. ej. `/cuentas`): el botón vuelve ahí |
+| `PantallasAlmacenTest::test_cerrar_y_cancelar_no_vuelven_a_una_pagina_que_dio_403` | El usuario pasó antes por una página prohibida (p. ej. `/cuentas`): el botón vuelve ahí y da 403 |
 
-Ya corregidos en main: 5.1 (PRODUCTO NULL), 5.5 (menú), 5.7 (seeder) y 5.8 (combo Detalle Mov.).
+Ya corregidos en main: 5.1 (PRODUCTO NULL), 5.5 (menú), 5.7 (seeder), 5.8 (combo Detalle Mov.) y el caso 1 de 5.6 (pantalla sin página anterior).
+
+**Prueba en navegador (E2E): 5 de 6 pasos OK.** El paso que falla es el mismo caso de 5.6, visto en Chrome. Ver sección 6.
 
 | Suite | Del docente | Nuevas | Total |
 |---|---|---|---|
 | Unit | 10 clases | 5 clases, 50 pruebas | 15 clases |
-| Feature | 5 clases | 3 clases, 35 pruebas | 8 clases |
+| Feature | 5 clases | 4 clases, 45 pruebas | 9 clases |
 | Integration | 5 clases | 7 clases, 50 pruebas | 12 clases |
+| E2E (Python + Playwright) | – | 1 script, 6 pasos | 1 script |
 
 ## 4. Pruebas de los requisitos del examen
 
@@ -68,6 +70,8 @@ Ya corregidos en main: 5.1 (PRODUCTO NULL), 5.5 (menú), 5.7 (seeder) y 5.8 (com
 | b, c | `tests/Feature/PantallasAlmacenTest.php` | Feature | `/movimientos/nuevo` y `/traslados/nuevo`: responsivas, con los campos de `formSalidas.jpg` y `formTraslados.jpg`, buscador con almacén; ALMACEN y ADMIN entran, VENDEDOR no; el menú lleva a ambas; Cerrar/Cancelar no llevan a una pantalla prohibida |
 | b, c | `tests/Integration/ProductoAlmacenTest.php` | Integration | Texto = LINK y entero = NOREG, sin ambigüedad; rechaza 593109 y 3707 (ESPRODUCTO = 1 pero no son de un almacén), el almacén mismo e identificadores imposibles; filtro por almacén |
 | b, c, d | `tests/Integration/VistasAlmacenEscrituraTest.php` | Integration | Lo que envían `movimientos.js` y `traslados.js` graba **lo mismo que la API**; TURNO 0 y costo de CUENTAS aunque la vista envíe turno y pu; traslado por LINK con almacenes; producto de otro almacén o el mismo producto por LINK y NOREG no graban nada |
+| b, c | `tests/Feature/BloqueoConcurrenteTest.php` | Feature | Si Firebird rechaza la operación por bloqueo (deadlock, lock conflict, update conflict), `/movimientos`, `/traslados` y `/ajuste-stock` responden **409** y `/almacen` vuelve con el error; otros errores de base **no** se disfrazan de 409. Ver 5.9 |
+| a, b, c, d | `tests/E2E/flujo_almacen.py` | E2E | En Chrome con pantalla de celular (390×844): login ALMACEN, menú sin opciones de ADMIN, salida por Merma con el buscador `ajinomen;gallina`, traslado, Cerrar/Cancelar y consola sin errores de JS. Ver sección 6 |
 | a | `tests/Integration/UsuarioAlmacenSeederTest.php` | Integration | El seeder crea ALMACEN.PRUEBA con la clave cifrada legacy (no bcrypt, cabe en VARCHAR(18)); no se duplica; ese usuario entra y solo ve lo de almacén |
 
 Archivos de apoyo: `tests/Unit/ComparaConExcel.php`, `tests/Integration/ExcelLegacy.php` (lee los `.xlsx` de `docs/legacy/`) y `tests/Integration/EscrituraTestCase.php` (transacción que se revierte).
@@ -82,12 +86,17 @@ Archivos de apoyo: `tests/Unit/ComparaConExcel.php`, `tests/Integration/ExcelLeg
 - **Arreglo** (rol Laravel), en `app/Services/Almacen/LineasTraslado.php`: `'PRODUCTO' => null` en vez de `''`. Se probó: con ese cambio pasan las 17 pruebas de traslados.
 - Pruebas en rojo: `LineasTrasladoTest::test_producto_es_null_como_en_el_legacy` y `TrasladoEscrituraTest::test_el_traslado_grabado_es_igual_a_traslados_xlsx`.
 
-### 5.2 Recomendación: otras columnas vacías del traslado
+### 5.2 Recomendación: otras columnas vacías del traslado. DECIDIDO: se dejan en ''
 
-En las 37 548 líneas de almacén (TIPO_SESION 3) de STORE.FDB, estas columnas **nunca** valen `''`, siempre NULL:
-`CODIGO_VENDEDOR`, `DNIATIENDE`, `DNIMEDICO`, `RCPNUMOP`, `REFERENCIA`, `CODIGOSUNAT`.
-El traslado web las graba con `''`. El Excel no permite distinguirlo, pero conviene grabarlas como NULL.
-`RESPONSABLE` y `NUMOP` sí aparecen con `''` en el legacy.
+En las 37 548 líneas de almacén (TIPO_SESION 3) de STORE.FDB, `CODIGO_VENDEDOR`, `DNIATIENDE`, `DNIMEDICO`, `RCPNUMOP`,
+`REFERENCIA` y `CODIGOSUNAT` nunca valen `''`, siempre NULL. El traslado web las graba con `''`.
+
+- No hay traslados (TIPO_SESION 30) en la base para comprobarlo, y `traslados.xlsx` muestra esas celdas vacías sin distinguir `''` de NULL.
+- A diferencia de PRODUCTO (5.1), ninguna columna calculada lo delata: no cambia ningún dato visible.
+- Decisión (rol Laravel): mantener `''`. Es opcional y coincide con el Excel.
+
+Corrección en las pruebas: `ComparaConExcel` exigía `CODIGO_VENDEDOR = ''` en el traslado, lo que contradecía esta recomendación.
+Ahora una celda vacía del Excel acepta `''` o NULL. Se verificó que las pruebas pasan con las dos opciones.
 
 ### 5.3 Datos: CUENTAS.CANTIDAD desfasado en Mermas
 
@@ -109,14 +118,14 @@ desde el celular solo se llega escribiendo la URL. **Arreglo** (rol Front), desp
 <a href="{{ route('traslados.create') }}" @class(['activo' => request()->routeIs('traslados.*')])>Traslados</a>
 ```
 
-### 5.6 Error: Cancelar y Cerrar llevan a una pantalla prohibida para ALMACEN. ABIERTO
+### 5.6 Error: Cancelar y Cerrar llevan a una pantalla prohibida para ALMACEN. ABIERTO (caso 2)
 
 En `movimientos/create.blade.php` y `traslados/create.blade.php` el botón vuelve a `url()->previous()`. Eso falla en dos casos, comprobados en el servidor:
 
 1. **Sin página anterior:** Laravel devuelve `/` (estado, solo ADMIN). El usuario ALMACEN recibe 403.
 2. **Después de un 403:** si ALMACEN abrió un enlace viejo a `/cuentas` (403) y luego la pantalla desde el menú, el botón vuelve a `/cuentas` y otra vez recibe 403.
 
-`url()->previous(auth()->user()->rutaInicio())`, propuesto antes, solo arregla el caso 1. **Arreglo** (rol Front), en ambos archivos:
+En main (#18) quedó `url()->previous(auth()->user()?->rutaInicio() ?? route('login'))`: arregla el caso 1, pero el caso 2 sigue fallando (prueba PHP en rojo y paso 5 del E2E). **Arreglo** (rol Front), en ambos archivos:
 
 ```php
 $urlCancelar = auth()->user()->rutaInicio();   // traslados: $urlCerrar
@@ -147,3 +156,40 @@ se crea solo en la copia de pruebas con `php artisan db:seed --class=UsuarioAlma
 Se probó: con ese cambio pasan las 2 pruebas.
 Las pruebas nuevas abren la pantalla, toman el valor real del combo y envían exactamente lo que arma `movimientos.js`,
 para que un cambio en la vista o en la API que rompa el contrato se detecte.
+
+### 5.9 Análisis: el 409 por bloqueo casi nunca ocurre con la configuración actual
+
+- Los servicios bloquean el producto con `SELECT ... WITH LOCK` y los controladores responden 409 si Firebird rechaza la operación por bloqueo.
+- Se probó con dos conexiones reales a la copia de pruebas: la segunda **no recibe error, espera** hasta que la primera termina. `pdo_firebird` abre las transacciones en modo WAIT sin tiempo límite, y PHP 8.4 no permite configurar un `LOCK TIMEOUT`.
+- En la práctica, dos usuarios que mueven el mismo producto a la vez quedan en fila: el segundo espera y luego graba con el stock ya actualizado. No hay doble descuento. El 409 solo aparece en un deadlock real: dos entradas/salidas con los mismos productos en orden inverso (A, B y B, A) al mismo tiempo, porque `RegistrarMovimiento` bloquea en el orden del formulario. Los traslados no llegan a eso, porque `RegistrarTraslado` bloquea siempre el identificador menor primero.
+- Por eso `BloqueoConcurrenteTest` simula el error de Firebird (los controladores lo reconocen por el texto `lock conflict`, `deadlock` o `update conflicts`) con un mock en lugar de forzarlo con dos conexiones.
+- **No requiere cambios.** Si el equipo quiere que el segundo usuario reciba 409 en vez de esperar, habría que ejecutar `SET TRANSACTION NO WAIT` o `LOCK TIMEOUT n` al iniciar la transacción (rol Laravel). Es opcional.
+
+## 6. Prueba en navegador (E2E)
+
+`tests/E2E/flujo_almacen.py` usa Playwright con Chrome en pantalla de celular (390×844) y **graba de verdad**, así que se ejecuta sobre una copia aparte y un servidor aparte, nunca sobre `C:/UNAS/STORE.FDB`.
+
+```bash
+pip install playwright                     # usa el Chrome instalado, no descarga Chromium
+export ISC_USER=SYSDBA ISC_PASSWORD=...
+D="C:/UNAS/Examen-Final-Arqui/storage/firebird"
+gbak -rep "$D/STORE_PRUEBAS.FBK" "localhost:$D/STORE_E2E_PRUEBAS.FDB"
+DB_DATABASE="$D/STORE_E2E_PRUEBAS.FDB" php artisan db:seed --class=UsuarioAlmacenSeeder
+cd public && DB_DATABASE="$D/STORE_E2E_PRUEBAS.FDB" php -S 127.0.0.1:8001 ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php
+python tests/E2E/flujo_almacen.py --url http://127.0.0.1:8001    # en otra terminal
+```
+
+El servidor se levanta desde `public/` porque el router de Laravel busca `index.php` en el directorio actual. Las capturas quedan en `storage/logs/e2e/` (no se suben).
+
+Resultado del 17-12-2026:
+
+| Paso | Resultado |
+|---|---|
+| 1. Login legacy `almacen.prueba` | OK, entra a `/almacen/nuevo` |
+| 2. Menú de ALMACEN | OK: Entradas/Salidas, Traslados y Ajuste de stock; sin Cuentas, Registro ni Estado |
+| 3. Salida por Merma con el buscador `ajinomen;gallina` | OK, DUAL 628087 |
+| 4. Traslado 2080100000053 → 2080100000054 | OK, DUAL 628090 |
+| 5. Cerrar/Cancelar después de un 403 | **FALLA**: `#tras-cerrar` vuelve a `/cuentas` (403). Es 5.6, caso 2 |
+| 6. Consola sin errores de JavaScript | OK |
+
+Comprobado en la copia E2E con isql: la salida tiene 2 líneas (TIPO_SESION 3, cuentas 593109 y 2080100000053) y el traslado 3 líneas (TIPO_SESION 30). En ambas operaciones la suma de MONTO por DUAL es 0. El generador `GENNROREG` de la base real siguió en 628086, así que la base real no se tocó.

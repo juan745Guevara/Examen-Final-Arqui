@@ -4,7 +4,8 @@ namespace Tests\Unit;
 
 /**
  * Compara una línea de REGISTRO armada por el sistema web con su fila de docs/legacy/*.xlsx.
- * Las columnas NUMERIC se comparan por valor (4 = 4.000000); el resto, exacto (mismo tipo y valor).
+ * Las columnas NUMERIC se comparan por valor (4 = 4.000000); las vacías en el Excel aceptan '' o NULL;
+ * el resto, exacto (mismo tipo y valor).
  */
 trait ComparaConExcel
 {
@@ -23,6 +24,9 @@ trait ComparaConExcel
 
             if (in_array($columna, self::NUMERICAS, true)) {
                 $this->assertNumero((string) $esperado, (string) $real, "Columna $columna");
+            } elseif ($esperado === '') {
+                // Una celda vacía del Excel no distingue '' de NULL: se aceptan ambos.
+                $this->assertContains($real, ['', null], "Columna $columna: el Excel la tiene vacía.");
             } else {
                 $this->assertSame($esperado, $real, "Columna $columna");
             }
