@@ -132,7 +132,9 @@
                 <span class="suave">Total en documento</span>
                 <strong id="mov-total">0.00000</strong>
             </div>
+            <label class="mov-imprimir"><input type="checkbox" id="mov-imprimir-al-registrar"> Imprimir al registrar</label>
             <div class="acciones mov-acciones">
+                <button type="button" class="boton secundario" id="mov-imprimir" onclick="window.print()">Imprimir</button>
                 <button type="button" class="boton" id="mov-registrar" disabled>Registrar</button>
                 <button type="button" class="boton secundario" id="mov-borrar">Borrar todo</button>
                 <a class="boton secundario" id="mov-cancelar" href="{{ $urlCancelar }}">Cancelar</a>

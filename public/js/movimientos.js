@@ -263,6 +263,8 @@
 
             if (r.ok && !r.redirected && (r.status === 201 || resp.dual)) {
                 const doc = datos.documento;
+                // Casilla "Imprimir al registrar" (como formSalidas.jpg): imprime el documento antes de limpiarlo.
+                if (document.getElementById('mov-imprimir-al-registrar')?.checked) window.print();
                 borrarTodo(false);
                 documento.value = '';
                 const primera = resp.noregs?.[0];

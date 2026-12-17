@@ -241,3 +241,10 @@ td.num, th.num { text-align: right; white-space: nowrap; font-variant-numeric: t
     .sesion button { min-height: 2.75rem; padding-inline: 1rem; }
     .menu-boton[aria-expanded="true"] { background: var(--fondo); }
 }
+
+/* Impresión del documento de entradas/salidas: solo el contenido, sin menú ni botones. */
+@media print {
+    .barra, .acciones, .mov-item, .mov-imprimir, #mov-mensaje, .modal-buscador { display: none !important; }
+    .mov-pie { position: static !important; border: 0; }
+    body { background: #fff; color: #000; }
+}
